@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CETAK CIPTA CENDIKIA - Try Out TKA SD Digital</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
+
+    <!-- LOADING OVERLAY -->
+    <div id="global-loader" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex-col items-center justify-center text-white">
+        <div class="w-12 h-12 border-4 border-blue-400 border-t-transparent rounded-full animate-spin mb-3"></div>
+        <p id="loader-text" class="font-semibold text-sm tracking-wide">Memuat sistem...</p>
+    </div>
+
+    <!-- MODAL ZOOM GAMBAR SOAL -->
+    <div id="image-zoom-modal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4" onclick="this.classList.add('hidden')">
+        <img id="zoomed-image-src" src="" alt="Perbesar Gambar" class="max-w-full max-h-[90vh] rounded-lg shadow-2xl border-2 border-white">
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: HALAMAN LOGIN (TANPA REGISTRASI MANDIRI)          -->
+    <!-- ========================================================= -->
+    <section id="view-login" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+            <div class="bg-blue-700 p-6 text-center text-white relative overflow-hidden">
+                <div class="w-16 h-16 bg-white/15 backdrop-blur-md rounded-2xl mx-auto flex items-center justify-center mb-3 border border-white/30 shadow-inner">
+                    <svg class="w-9 h-9 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <h1 class="text-xl font-extrabold tracking-tight">CETAK CIPTA CENDIKIA</h1>
+                <p class="text-xs text-blue-100 mt-1 font-medium">Cerdas dan Trampil TKA Cipta Cendikia • CBT SD</p>
+            </div>
+            <form id="login-form" class="p-6 space-y-4">
+                <div id="login-error" class="hidden bg-red-50 border-l-4 border-red-500 text-red-700 p-3 text-xs rounded"></div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Username Peserta / Admin</label>
+                    <input type="text" id="login-username" required autocomplete="username" placeholder="Masukkan username Anda"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none text-sm font-medium">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Password</label>
+                    <div class="relative">
+                        <input type="password" id="login-password" required autocomplete="current-password" placeholder="••••••••"
+                            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none text-sm font-medium pr-12">
+                        <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-3 text-slate-400 hover:text-slate-700 text-xs font-bold px-2 py-1">
+                            LIHAT
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-blue-700/30 transition cursor-pointer">
+                    MASUK KE SISTEM UJIAN
+                </button>
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-center">
+                    <p class="text-xs text-amber-800 font-medium">Akun peserta (Username & Password) diberikan secara resmi oleh Admin / Panitia Try Out.</p>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: DASHBOARD PESERTA                                 -->
+    <!-- ========================================================= -->
+    <section id="view-participant-dashboard" class="hidden min-h-screen flex flex-col">
+        <header class="bg-blue-800 text-white shadow-md">
+            <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-amber-400 text-blue-950 font-black rounded-xl flex items-center justify-center text-lg shadow">CC</div>
+                    <div>
+                        <h1 class="font-extrabold text-base md:text-lg leading-tight">CETAK CIPTA CENDIKIA</h1>
+                        <p class="text-xs text-blue-200">Sistem Try Out TKA Sekolah Dasar</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="text-right hidden sm:block">
+                        <p id="dash-student-name" class="font-bold text-sm">Nama Peserta</p>
+                        <p id="dash-student-meta" class="text-xs text-blue-200">NISN: - | Kelas -</p>
+                    </div>
+                    <button onclick="logoutUser()" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-4 py-2 rounded-lg shadow transition">
+                        KELUAR
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-6xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
+            <!-- Kartu Identitas Peserta -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                    <span class="text-xs text-slate-400 font-semibold uppercase">Nama Lengkap</span>
+                    <p id="card-student-name" class="font-bold text-slate-800 text-base">-</p>
+                </div>
+                <div>
+                    <span class="text-xs text-slate-400 font-semibold uppercase">NISN / Username</span>
+                    <p id="card-student-nisn" class="font-bold text-slate-800 text-base">-</p>
+                </div>
+                <div>
+                    <span class="text-xs text-slate-400 font-semibold uppercase">Asal Sekolah</span>
+                    <p id="card-student-school" class="font-bold text-slate-800 text-base">-</p>
+                </div>
+                <div>
+                    <span class="text-xs text-slate-400 font-semibold uppercase">Kelas</span>
+                    <p id="card-student-class" class="font-bold text-slate-800 text-base">-</p>
+                </div>
+            </div>
+
+            <!-- Daftar Paket Try Out -->
+            <div>
+                <h2 class="text-lg font-extrabold text-slate-800 mb-3 flex items-center gap-2">
+                    <span class="w-2 h-6 bg-blue-600 rounded-full"></span> Paket Try Out Tersedia
+                </h2>
+                <div id="participant-packages-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- Riwayat Ujian -->
+            <div>
+                <h2 class="text-lg font-extrabold text-slate-800 mb-3 flex items-center gap-2">
+                    <span class="w-2 h-6 bg-emerald-600 rounded-full"></span> Riwayat Pengerjaan & Nilai
+                </h2>
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+                            <tr>
+                                <th class="p-3.5">Paket Ujian</th>
+                                <th class="p-3.5">Waktu Pengerjaan</th>
+                                <th class="p-3.5">Status</th>
+                                <th class="p-3.5">Nilai Akhir</th>
+                                <th class="p-3.5 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="participant-history-body" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 3: HALAMAN PETUNJUK UJIAN                            -->
+    <!-- ========================================================= -->
+    <section id="view-exam-instructions" class="hidden min-h-screen bg-slate-100 py-8 px-4">
+        <div class="max-w-3xl mx-auto bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+            <div class="bg-blue-800 text-white p-6">
+                <span class="bg-amber-400 text-blue-950 text-xs font-extrabold px-3 py-1 rounded-full uppercase">Konfirmasi Data & Petunjuk</span>
+                <h2 id="inst-package-name" class="text-2xl font-extrabold mt-2">Nama Paket Try Out</h2>
+            </div>
+            <div class="p-6 space-y-6">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 text-sm">
+                    <div><span class="text-xs text-slate-500 block">Peserta</span><strong id="inst-student-name">-</strong></div>
+                    <div><span class="text-xs text-slate-500 block">NISN</span><strong id="inst-student-nisn">-</strong></div>
+                    <div><span class="text-xs text-slate-500 block">Jumlah Soal</span><strong id="inst-question-count">0 Soal</strong></div>
+                    <div><span class="text-xs text-slate-500 block">Alokasi Waktu</span><strong id="inst-duration">0 Menit</strong></div>
+                </div>
+
+                <div class="space-y-3 text-sm text-slate-700 leading-relaxed">
+                    <h3 class="font-bold text-slate-900 text-base">Petunjuk Pengerjaan Try Out TKA:</h3>
+                    <ul class="list-disc pl-5 space-y-2">
+                        <li>Berdoalah sebelum mulai mengerjakan soal.</li>
+                        <li>Periksa sisa waktu ujian pada bagian pojok kanan atas layar.</li>
+                        <li>Jawaban akan <strong>tersimpan otomatis</strong> setiap kali Anda memilih opsi jawaban.</li>
+                        <li>Gunakan tombol <strong>RAGU-RAGU</strong> (kuning) apabila Anda masih ingin meninjau kembali jawaban tersebut.</li>
+                        <li>Anda dapat berpindah antar nomor secara cepat menggunakan <strong>Daftar Nomor Soal</strong>.</li>
+                        <li>Apabila waktu habis, sistem akan otomatis mengunci dan mengirimkan jawaban Anda.</li>
+                    </ul>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-200">
+                    <button onclick="showView('view-participant-dashboard')" class="px-5 py-3 rounded-xl border border-slate-300 font-bold text-slate-600 hover:bg-slate-50">
+                        ← Kembali ke Dashboard
+                    </button>
+                    <button id="btn-confirm-start-exam" class="px-8 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow-lg shadow-emerald-600/30 transition">
+                        MULAI MENGERJAKAN SEKARANG →
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 4: RUANG UJIAN CBT UTAMA (MIRIP ASESMEN RESMI)       -->
+    <!-- ========================================================= -->
+    <section id="view-cbt-room" class="hidden min-h-screen flex flex-col bg-slate-200 select-none">
+        <!-- HEADER ATAS CBT -->
+        <header class="bg-blue-900 text-white px-4 py-3 shadow-md sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 bg-amber-400 text-blue-950 font-black rounded-lg flex items-center justify-center text-sm">CC</div>
+                    <div>
+                        <h1 id="cbt-exam-title" class="font-extrabold text-sm md:text-base leading-tight">TRY OUT TKA</h1>
+                        <p id="cbt-student-info" class="text-xs text-blue-200">Peserta: -</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <!-- Kontrol Ukuran Font untuk Siswa SD -->
+                    <div class="hidden md:flex items-center bg-blue-950/60 rounded-lg p-1 text-xs">
+                        <button onclick="changeCbtFontSize(-1)" class="px-2 py-1 hover:bg-blue-800 rounded font-bold">A-</button>
+                        <span class="px-2 text-blue-200">Ukuran Teks</span>
+                        <button onclick="changeCbtFontSize(1)" class="px-2 py-1 hover:bg-blue-800 rounded font-bold">A+</button>
+                    </div>
+
+                    <!-- Timer Hitung Mundur -->
+                    <div class="bg-slate-900 border border-slate-700 px-3.5 py-1.5 rounded-xl flex items-center gap-2">
+                        <span class="text-xs text-slate-400 hidden sm:inline">Sisa Waktu:</span>
+                        <span id="cbt-timer-display" class="font-mono font-extrabold text-base md:text-lg text-amber-400 tracking-wider">00:00:00</span>
+                    </div>
+
+                    <!-- Tombol Toggle Daftar Soal (Mobile/Tablet) -->
+                    <button onclick="toggleQuestionDrawer()" class="lg:hidden bg-blue-700 hover:bg-blue-600 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border border-blue-500">
+                        <span>Daftar Soal</span>
+                    </button>
+
+                    <!-- Tombol Selesai Ujian -->
+                    <button onclick="openFinishConfirmModal()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-xl text-xs md:text-sm font-extrabold shadow transition">
+                        SELESAI
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- AREA UTAMA CBT -->
+        <div class="max-w-7xl w-full mx-auto flex-1 flex gap-4 p-3 md:p-5 relative">
+            <!-- KOLOM KIRI: AREA PERTANYAAN & JAWABAN -->
+            <div class="flex-1 bg-white rounded-2xl shadow-sm border border-slate-300 flex flex-col justify-between overflow-hidden">
+                <!-- Info Nomor & Jenis Soal -->
+                <div class="bg-slate-50 px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="bg-blue-700 text-white font-extrabold text-sm px-3.5 py-1 rounded-lg">
+                            SOAL NO. <span id="cbt-current-number">1</span>
+                        </span>
+                        <span id="cbt-question-type-badge" class="bg-slate-200 text-slate-700 text-xs font-bold px-2.5 py-1 rounded-md">
+                            Pilihan Ganda
+                        </span>
+                    </div>
+                    <span id="cbt-save-indicator" class="text-xs font-semibold text-emerald-600 flex items-center gap-1">
+                        ● Tersimpan otomatis
+                    </span>
+                </div>
+
+                <!-- Konten Soal (Scrollable) -->
+                <div id="cbt-question-container" class="p-5 md:p-7 flex-1 overflow-y-auto space-y-5 text-base">
+                    <!-- Teks Bacaan / Stimulus (jika ada) -->
+                    <div id="cbt-reading-box" class="hidden bg-amber-50/70 border-l-4 border-amber-500 p-4 rounded-r-xl text-slate-800 leading-relaxed whitespace-pre-line"></div>
+
+                    <!-- Gambar Ilustrasi Soal (jika ada) -->
+                    <div id="cbt-image-box" class="hidden">
+                        <img id="cbt-question-image" src="" alt="Ilustrasi Soal" onclick="zoomImage(this.src)"
+                            class="max-h-72 rounded-xl border border-slate-300 shadow-xs cursor-zoom-in hover:opacity-95 transition">
+                        <p class="text-xs text-slate-400 mt-1">Klik gambar untuk memperbesar</p>
+                    </div>
+
+                    <!-- Teks Pertanyaan -->
+                    <div id="cbt-question-text" class="font-medium text-slate-900 leading-relaxed whitespace-pre-line"></div>
+
+                    <!-- Area Pilihan Jawaban Dinamis (PG / PGK-MCMA / PGK Kategori) -->
+                    <div id="cbt-options-container" class="space-y-3 pt-2"></div>
+                </div>
+
+                <!-- NAVIGASI BAWAH CBT -->
+                <div class="bg-slate-100 px-5 py-3.5 border-t border-slate-300 flex flex-wrap items-center justify-between gap-3">
+                    <button id="btn-cbt-prev" onclick="navigateQuestion(-1)" class="px-5 py-2.5 rounded-xl bg-slate-600 hover:bg-slate-700 disabled:opacity-40 text-white font-bold text-sm transition">
+                        ← KEMBALI
+                    </button>
+
+                    <button id="btn-cbt-flag" onclick="toggleFlagQuestion()" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-extrabold text-sm shadow-xs transition flex items-center gap-2">
+                        <input type="checkbox" id="checkbox-cbt-flag" class="w-4 h-4 accent-amber-900 pointer-events-none">
+                        <span>RAGU-RAGU</span>
+                    </button>
+
+                    <button id="btn-cbt-next" onclick="navigateQuestion(1)" class="px-6 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm transition">
+                        LANJUT →
+                    </button>
+                </div>
+            </div>
+
+            <!-- KOLOM KANAN: PANEL TABEL NOMOR SOAL -->
+            <aside id="cbt-number-panel" class="hidden lg:flex flex-col w-80 bg-white rounded-2xl shadow-sm border border-slate-300 p-4 h-fit sticky top-20">
+                <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200">
+                    <h3 class="font-extrabold text-sm text-slate-800">NOMOR SOAL</h3>
+                    <button onclick="toggleQuestionDrawer()" class="lg:hidden text-xs font-bold text-red-600">Tutup ✕</button>
+                </div>
+
+                <!-- Grid Nomor -->
+                <div id="cbt-number-grid" class="grid grid-cols-5 gap-2 max-h-80 overflow-y-auto pr-1"></div>
+
+                <!-- Legenda Warna -->
+                <div class="mt-4 pt-3 border-t border-slate-200 space-y-2 text-xs text-slate-600">
+                    <p class="font-bold text-slate-800">Keterangan Warna:</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="flex items-center gap-2"><span class="w-4 h-4 rounded bg-slate-200 border border-slate-400 inline-block"></span> Belum dijawab</div>
+                        <div class="flex items-center gap-2"><span class="w-4 h-4 rounded bg-emerald-600 inline-block"></span> Sudah dijawab</div>
+                        <div class="flex items-center gap-2"><span class="w-4 h-4 rounded bg-amber-400 inline-block"></span> Ragu-ragu</div>
+                        <div class="flex items-center gap-2"><span class="w-4 h-4 rounded bg-indigo-600 ring-2 ring-amber-400 inline-block"></span> Dijawab & Ragu</div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- MODAL KONFIRMASI SELESAI UJIAN -->
+        <div id="modal-confirm-finish" class="fixed inset-0 bg-slate-900/70 z-50 hidden items-center justify-center p-4">
+            <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+                <h3 class="text-xl font-extrabold text-slate-900">Konfirmasi Selesai Ujian</h3>
+                <p class="text-sm text-slate-600">Pastikan seluruh soal telah Anda periksa. Setelah ujian diakhiri, Anda tidak dapat mengubah jawaban kembali.</p>
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2 text-sm">
+                    <div class="flex justify-between"><span>Soal Sudah Dijawab:</span><strong id="summary-answered" class="text-emerald-600">0</strong></div>
+                    <div class="flex justify-between"><span>Soal Belum Dijawab:</span><strong id="summary-unanswered" class="text-red-600">0</strong></div>
+                    <div class="flex justify-between"><span>Ditandai Ragu-Ragu:</span><strong id="summary-flagged" class="text-amber-600">0</strong></div>
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button onclick="document.getElementById('modal-confirm-finish').classList.add('hidden')" class="flex-1 py-3 rounded-xl border border-slate-300 font-bold text-slate-700 hover:bg-slate-50">
+                        Kembali Mengerjakan
+                    </button>
+                    <button onclick="finalizeExamSubmission()" class="flex-1 py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold shadow">
+                        Ya, Akhiri Ujian
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 5: HALAMAN HASIL & PEMBAHASAN + CETAK PDF            -->
+    <!-- ========================================================= -->
+    <section id="view-exam-result" class="hidden min-h-screen bg-slate-100 py-6 px-4">
+        <div class="max-w-4xl mx-auto space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <button onclick="showView('view-participant-dashboard')" class="px-4 py-2 rounded-xl bg-white border border-slate-300 font-bold text-sm text-slate-700 hover:bg-slate-50">
+                    ← Kembali ke Dashboard
+                </button>
+                <div class="flex gap-2">
+                    <button id="btn-download-pdf" onclick="downloadResultAndExplanationPDF()" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm shadow">
+                        Download Laporan & Pembahasan PDF
+                    </button>
+                </div>
+            </div>
+
+            <!-- Area yang akan dicetak ke PDF -->
+            <div id="printable-result-area" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8 space-y-6">
+                <div class="border-b-2 border-blue-800 pb-4 flex flex-wrap justify-between items-center gap-4">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-blue-900">LAPORAN HASIL TRY OUT TKA SD</h2>
+                        <p class="text-xs font-bold text-slate-500">CETAK CIPTA CENDIKIA (Cerdas dan Trampil TKA Cipta Cendikia)</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs text-slate-400 block">NILAI AKHIR</span>
+                        <span id="res-final-score" class="text-3xl font-black text-blue-700">0</span>
+                    </div>
+                </div>
+
+                <!-- Identitas & Statistik -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs md:text-sm">
+                    <div><span class="text-slate-400 block text-xs">Nama Peserta</span><strong id="res-name">-</strong></div>
+                    <div><span class="text-slate-400 block text-xs">NISN / Sekolah</span><strong id="res-school">-</strong></div>
+                    <div><span class="text-slate-400 block text-xs">Paket Ujian</span><strong id="res-package">-</strong></div>
+                    <div><span class="text-slate-400 block text-xs">Durasi Pengerjaan</span><strong id="res-duration">-</strong></div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-4 text-center">
+                    <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-xl">
+                        <span class="text-xs font-bold text-emerald-700 block">JAWABAN BENAR</span>
+                        <strong id="res-correct" class="text-2xl font-black text-emerald-700">0</strong>
+                    </div>
+                    <div class="bg-red-50 border border-red-200 p-3 rounded-xl">
+                        <span class="text-xs font-bold text-red-700 block">JAWABAN SALAH</span>
+                        <strong id="res-wrong" class="text-2xl font-black text-red-700">0</strong>
+                    </div>
+                    <div class="bg-slate-100 border border-slate-300 p-3 rounded-xl">
+                        <span class="text-xs font-bold text-slate-600 block">TIDAK DIJAWAB</span>
+                        <strong id="res-unanswered" class="text-2xl font-black text-slate-700">0</strong>
+                    </div>
+                </div>
+
+                <!-- Bagian Pembahasan Soal -->
+                <div id="res-explanations-wrapper" class="pt-4 border-t border-slate-200 space-y-5">
+                    <h3 class="text-lg font-extrabold text-slate-800">Pembahasan Soal & Kunci Jawaban</h3>
+                    <div id="res-explanations-list" class="space-y-6"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 6: DASHBOARD ADMIN LENGKAP                           -->
+    <!-- ========================================================= -->
+    <section id="view-admin-dashboard" class="hidden min-h-screen flex flex-col md:flex-row bg-slate-100">
+        <!-- Sidebar Admin -->
+        <aside class="w-full md:w-64 bg-slate-900 text-slate-200 flex flex-col shrink-0">
+            <div class="p-5 border-b border-slate-800">
+                <h1 class="font-extrabold text-white text-base">CETAK CIPTA CENDIKIA</h1>
+                <p class="text-xs text-amber-400 font-semibold">Panel Administrator CBT</p>
+            </div>
+            <nav class="p-3 space-y-1 flex-1 text-sm font-medium">
+                <button onclick="switchAdminTab('tab-admin-overview')" class="admin-nav-btn w-full text-left px-4 py-2.5 rounded-xl bg-blue-600 text-white">📊 Dashboard & Statistik</button>
+                <button onclick="switchAdminTab('tab-admin-users')" class="admin-nav-btn w-full text-left px-4 py-2.5 rounded-xl hover:bg-slate-800">👥 Manajemen Peserta</button>
+                <button onclick="switchAdminTab('tab-admin-questions')" class="admin-nav-btn w-full text-left px-4 py-2.5 rounded-xl hover:bg-slate-800">📚 Bank Soal & Gambar</button>
+                <button onclick="switchAdminTab('tab-admin-packages')" class="admin-nav-btn w-full text-left px-4 py-2.5 rounded-xl hover:bg-slate-800">📝 Paket Try Out</button>
+                <button onclick="switchAdminTab('tab-admin-monitoring')" class="admin-nav-btn w-full text-left px-4 py-2.5 rounded-xl hover:bg-slate-800">📈 Monitoring & Hasil</button>
+            </nav>
+            <div class="p-4 border-t border-slate-800">
+                <button onclick="logoutUser()" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-xs">KELUAR ADMIN</button>
+            </div>
+        </aside>
+
+        <!-- Konten Utama Admin -->
+        <main class="flex-1 p-5 md:p-8 overflow-y-auto space-y-6">
+            <!-- TAB 1: OVERVIEW -->
+            <div id="tab-admin-overview" class="admin-tab space-y-6">
+                <h2 class="text-2xl font-extrabold text-slate-800">Ringkasan Pelaksanaan Try Out</h2>
+                <div class="grid grid-cols-2 lg:grid-cols-6 gap-4">
+                    <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200"><span class="text-xs text-slate-400 font-bold">TOTAL PESERTA</span><p id="stat-total-users" class="text-2xl font-black text-slate-800 mt-1">0</p></div>
+                    <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200"><span class="text-xs text-emerald-600 font-bold">SUDAH SELESAI</span><p id="stat-completed" class="text-2xl font-black text-emerald-600 mt-1">0</p></div>
+                    <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200"><span class="text-xs text-amber-600 font-bold">SEDANG UJIAN</span><p id="stat-inprogress" class="text-2xl font-black text-amber-600 mt-1">0</p></div>
+                    <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200"><span class="text-xs text-slate-400 font-bold">BELUM UJIAN</span><p id="stat-notstarted" class="text-2xl font-black text-slate-600 mt-1">0</p></div>
+                    <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200"><span class="text-xs text-blue-600 font-bold">PAKET SOAL</span><p id="stat-packages" class="text-2xl font-black text-blue-600 mt-1">0</p></div>
+                    <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200"><span class="text-xs text-indigo-600 font-bold">RATA-RATA NILAI</span><p id="stat-avg-score" class="text-2xl font-black text-indigo-600 mt-1">0</p></div>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200">
+                        <h3 class="font-bold text-slate-800 mb-3">Grafik Sebaran Nilai Try Out</h3>
+                        <canvas id="adminScoreChart" height="160"></canvas>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200">
+                        <h3 class="font-bold text-slate-800 mb-3">Aktivitas Peserta Real-Time</h3>
+                        <div id="realtime-activity-feed" class="space-y-2 max-h-64 overflow-y-auto text-xs"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: MANAJEMEN PESERTA -->
+            <div id="tab-admin-users" class="admin-tab hidden space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="text-2xl font-extrabold text-slate-800">Manajemen Akun Peserta</h2>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="downloadParticipantTemplate()" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-xs font-bold">Template Excel</button>
+                        <label class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+                            Impor Peserta Excel
+                            <input type="file" accept=".xlsx,.xls" class="hidden" onchange="importParticipantsExcel(event)">
+                        </label>
+                        <button onclick="exportParticipantsExcel()" class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">Ekspor Excel</button>
+                    </div>
+                </div>
+
+                <!-- Form Tambah Peserta Satuan -->
+                <form id="form-add-participant" class="bg-white p-5 rounded-2xl border border-slate-200 grid grid-cols-1 md:grid-cols-6 gap-3">
+                    <input type="text" id="new-p-name" placeholder="Nama Lengkap" required class="border rounded-xl px-3 py-2 text-sm">
+                    <input type="text" id="new-p-username" placeholder="Username Login" required class="border rounded-xl px-3 py-2 text-sm">
+                    <input type="text" id="new-p-password" placeholder="Password" required class="border rounded-xl px-3 py-2 text-sm">
+                    <input type="text" id="new-p-nisn" placeholder="NISN" class="border rounded-xl px-3 py-2 text-sm">
+                    <input type="text" id="new-p-school" placeholder="Asal Sekolah" required class="border rounded-xl px-3 py-2 text-sm">
+                    <div class="flex gap-2">
+                        <input type="text" id="new-p-class" placeholder="Kelas (6A)" required class="border rounded-xl px-3 py-2 text-sm w-24">
+                        <button type="submit" class="flex-1 bg-blue-700 text-white font-bold rounded-xl text-xs px-3">+ Buat</button>
+                    </div>
+                </form>
+
+                <!-- Tabel Peserta -->
+                <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-50 border-b text-xs uppercase text-slate-500">
+                            <tr>
+                                <th class="p-3">Nama Lengkap</th>
+                                <th class="p-3">Username</th>
+                                <th class="p-3">NISN</th>
+                                <th class="p-3">Sekolah & Kelas</th>
+                                <th class="p-3">Status</th>
+                                <th class="p-3 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-users-tbody" class="divide-y"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 3: BANK SOAL -->
+            <div id="tab-admin-questions" class="admin-tab hidden space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="text-2xl font-extrabold text-slate-800">Bank Soal TKA</h2>
+                    <div class="flex gap-2">
+                        <button onclick="downloadQuestionTemplate()" class="px-3.5 py-2 rounded-xl bg-slate-200 text-xs font-bold">Template Soal Excel</button>
+                        <label class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">
+                            Impor Soal Excel
+                            <input type="file" accept=".xlsx,.xls" class="hidden" onchange="importQuestionsExcel(event)">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Form Tambah Soal -->
+                <form id="form-add-question" class="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                        <select id="q-subject" required class="border rounded-xl px-3 py-2 text-sm"></select>
+                        <select id="q-type" onchange="renderAdminOptionInputs()" class="border rounded-xl px-3 py-2 text-sm font-bold">
+                            <option value="PG">Pilihan Ganda (PG)</option>
+                            <option value="PGK_MCMA">PG Kompleks (Banyak Jawaban)</option>
+                            <option value="PGK_KATEGORI">PG Kompleks Kategori (Benar/Salah)</option>
+                        </select>
+                        <input type="text" id="q-material" placeholder="Materi (misal: Pecahan)" class="border rounded-xl px-3 py-2 text-sm">
+                        <select id="q-difficulty" class="border rounded-xl px-3 py-2 text-sm">
+                            <option value="Mudah">Mudah</option>
+                            <option value="Sedang" selected>Sedang</option>
+                            <option value="Sukar">Sukar</option>
+                        </select>
+                    </div>
+                    <textarea id="q-reading" rows="2" placeholder="Teks Bacaan Literasi / Stimulus Soal (Opsional)" class="w-full border rounded-xl p-3 text-sm"></textarea>
+                    <textarea id="q-text" rows="3" required placeholder="Tulis Pertanyaan Soal di sini..." class="w-full border rounded-xl p-3 text-sm"></textarea>
+                    <div class="flex flex-wrap items-center gap-4">
+                        <div class="text-xs">
+                            <label class="font-bold block mb-1">Unggah Gambar Ilustrasi Soal (Opsional):</label>
+                            <input type="file" id="q-image-file" accept="image/*" class="text-xs">
+                        </div>
+                    </div>
+                    <div id="admin-options-builder" class="space-y-2 bg-slate-50 p-4 rounded-xl border"></div>
+                    <textarea id="q-explanation" rows="2" placeholder="Pembahasan lengkap soal..." class="w-full border rounded-xl p-3 text-sm"></textarea>
+                    <button type="submit" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Simpan Soal ke Bank Soal</button>
+                </form>
+
+                <!-- Daftar Bank Soal -->
+                <div id="admin-questions-list" class="space-y-3"></div>
+            </div>
+
+            <!-- TAB 4: PAKET TRY OUT -->
+            <div id="tab-admin-packages" class="admin-tab hidden space-y-5">
+                <h2 class="text-2xl font-extrabold text-slate-800">Manajemen Paket Try Out</h2>
+                <form id="form-add-package" class="bg-white p-5 rounded-2xl border border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                    <input type="text" id="pkg-name" placeholder="Nama Paket (misal: Try Out TKA 1)" required class="border rounded-xl px-3 py-2">
+                    <input type="number" id="pkg-duration" value="60" placeholder="Durasi (Menit)" required class="border rounded-xl px-3 py-2">
+                    <input type="datetime-local" id="pkg-start" required class="border rounded-xl px-3 py-2">
+                    <input type="datetime-local" id="pkg-end" required class="border rounded-xl px-3 py-2">
+                    <div class="flex items-center gap-4 col-span-2">
+                        <label class="flex items-center gap-2"><input type="checkbox" id="pkg-random-q" checked> Acak Soal</label>
+                        <label class="flex items-center gap-2"><input type="checkbox" id="pkg-show-res" checked> Tampilkan Nilai</label>
+                        <label class="flex items-center gap-2"><input type="checkbox" id="pkg-show-exp"> Buka Pembahasan</label>
+                        <button type="submit" class="ml-auto bg-blue-700 text-white font-bold px-5 py-2 rounded-xl">Buat Paket</button>
+                    </div>
+                </form>
+                <div id="admin-packages-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- TAB 5: MONITORING HASIL -->
+            <div id="tab-admin-monitoring" class="admin-tab hidden space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="text-2xl font-extrabold text-slate-800">Monitoring Hasil & Analisis Nilai</h2>
+                    <button onclick="exportMonitoringExcel()" class="bg-emerald-600 text-white font-bold px-4 py-2 rounded-xl text-xs">Ekspor Rekap Nilai Excel</button>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-50 border-b text-xs uppercase text-slate-500">
+                            <tr>
+                                <th class="p-3">Peserta</th>
+                                <th class="p-3">Sekolah / Kelas</th>
+                                <th class="p-3">Paket Ujian</th>
+                                <th class="p-3">Benar / Salah / Kosong</th>
+                                <th class="p-3">Nilai Akhir</th>
+                                <th class="p-3">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-monitoring-tbody" class="divide-y"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </section>
+
+    <!-- Scripts -->
+    <script src="js/config.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/cbt.js"></script>
+    <script src="js/report.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+</html>
