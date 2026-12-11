@@ -1,5 +1,5 @@
 // Ganti dengan URL dan ANON KEY dari Project Settings -> API di Supabase Anda
-const SUPABASE_URL = 'https://twrjzurmsvdwrepirced.supabase.co';
+const SUPABASE_URL = 'https://twrjzurmsvdwrepirced.supabase.co/rest/v1/';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR3cmp6dXJtc3Zkd3JlcGlyY2VkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MjEyMzAsImV4cCI6MjExMjQ5NzIzMH0.pJX_tvpmKN684Hp8uJ3IgIh0rtbQN7unFA20St7JNs4';
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
