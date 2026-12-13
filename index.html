@@ -458,7 +458,7 @@
                 <button onclick="switchAdminTab('tab-admin-users', this)" class="admin-nav-btn w-full text-left px-4 py-2.5 rounded-xl hover:bg-slate-800">👥 Manajemen Peserta</button>
                 <button onclick="switchAdminTab('tab-admin-questions', this)" class="admin-nav-btn w-full text-left px-4 py-2.5 rounded-xl hover:bg-slate-800">📚 Bank Soal & Mapel</button>
                 <button onclick="switchAdminTab('tab-admin-packages', this)" class="admin-nav-btn w-full text-left px-4 py-2.5 rounded-xl hover:bg-slate-800">📝 Paket Try Out</button>
-                <button onclick="switchAdminTab('tab-admin-monitoring', this)" class="admin-nav-btn w-full text-left px-4 py-2.5 rounded-xl hover:bg-slate-800">📈 Monitoring & Hasil</button>
+                <button onclick="switchAdminTab('tab-admin-monitoring', this)" class="admin-nav-btn w-full text-left px-4 py-2.5 rounded-xl hover:bg-slate-800">📈 Monitoring & Reset Sesi</button>
             </nav>
             <div class="p-4 border-t border-slate-800">
                 <button onclick="logoutUser()" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-xs">KELUAR ADMIN</button>
@@ -622,11 +622,14 @@
                 <div id="admin-packages-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
             </div>
 
-            <!-- TAB 5: MONITORING HASIL -->
+            <!-- TAB 5: MONITORING HASIL & RESET SESI -->
             <div id="tab-admin-monitoring" class="admin-tab hidden space-y-5">
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <h2 class="text-2xl font-extrabold text-slate-800">Monitoring Hasil & Pelanggaran</h2>
-                    <button onclick="exportMonitoringExcel()" class="bg-emerald-600 text-white font-bold px-4 py-2 rounded-xl text-xs">Ekspor Rekap Nilai Excel</button>
+                    <h2 class="text-2xl font-extrabold text-slate-800">Monitoring Hasil, Pelanggaran & Reset Sesi</h2>
+                    <div class="flex gap-2">
+                        <button onclick="loadAdminMonitoring()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-4 py-2 rounded-xl text-xs">Refresh Data</button>
+                        <button onclick="exportMonitoringExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs">Ekspor Rekap Nilai Excel</button>
+                    </div>
                 </div>
                 <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
                     <table class="w-full text-left text-sm">
@@ -639,6 +642,7 @@
                                 <th class="p-3">Pelanggaran</th>
                                 <th class="p-3">Nilai Akhir</th>
                                 <th class="p-3">Status</th>
+                                <th class="p-3 text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="admin-monitoring-tbody" class="divide-y"></tbody>
@@ -652,7 +656,7 @@
     <!-- SELURUH LOGIKA JAVASCRIPT APLIKASI DALAM SATU BLOK        -->
     <!-- ========================================================= -->
     <script>
-        // 1. KONFIGURASI SUPABASE (Ganti dengan URL & Anon Key proyek Anda)
+        // 1. KONFIGURASI SUPABASE (Ganti ANON_KEY_PUBLIK_ANDA dengan Anon Key dari Supabase Anda)
         const SUPABASE_URL = 'https://twrjzurmsvdwrepirced.supabase.co';
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR3cmp6dXJtc3Zkd3JlcGlyY2VkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MjEyMzAsImV4cCI6MjExMjQ5NzIzMH0.pJX_tvpmKN684Hp8uJ3IgIh0rtbQN7unFA20St7JNs4';
 
@@ -1348,7 +1352,7 @@
             html2pdf().set(opt).from(element).save();
         }
 
-        // 5. DASHBOARD ADMIN & MANAJEMEN MAPEL / SOAL / PESERTA
+        // 5. DASHBOARD ADMIN & MANAJEMEN MAPEL / SOAL / PESERTA / RESET SESI
         let adminChartInstance = null;
 
         function switchAdminTab(tabId, btnEl) {
@@ -1757,11 +1761,12 @@
             const { data } = await sb
                 .from('exam_attempts')
                 .select('*, profiles(full_name, nisn, school, class), exam_packages(package_name), exam_results(*)')
-                .order('total_score', { ascending: false });
+                .order('started_at', { ascending: false });
 
             document.getElementById('admin-monitoring-tbody').innerHTML = (data || []).map(a => {
                 const r = a.exam_results?.[0] || a.exam_results || {};
                 const vCount = a.violation_count || 0;
+                const studentName = (a.profiles?.full_name || 'Peserta').replace(/'/g, "\\'");
                 return `
                     <tr>
                         <td class="p-3 font-bold">${a.profiles?.full_name || '-'} <span class="block text-xs font-normal text-slate-400">${a.profiles?.nisn || ''}</span></td>
@@ -1770,10 +1775,54 @@
                         <td class="p-3 text-xs"><span class="text-emerald-600 font-bold">${r.total_correct ?? 0}B</span> / <span class="text-red-600 font-bold">${r.total_wrong ?? 0}S</span> / ${r.total_unanswered ?? 0}K</td>
                         <td class="p-3 text-xs font-bold ${vCount >= 3 ? 'text-red-600' : vCount > 0 ? 'text-amber-600' : 'text-slate-500'}">${vCount} / 3</td>
                         <td class="p-3 font-black text-blue-700">${a.total_score}</td>
-                        <td class="p-3 text-xs font-bold">${a.status === 'completed' ? 'Selesai' : 'Sedang Ujian'}</td>
+                        <td class="p-3 text-xs font-bold">
+                            <span class="px-2 py-0.5 rounded-full ${a.status === 'completed' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                                ${a.status === 'completed' ? 'Selesai' : 'Sedang Ujian'}
+                            </span>
+                        </td>
+                        <td class="p-3 text-right space-x-1 whitespace-nowrap">
+                            ${vCount > 0 ? `
+                                <button onclick="resetStudentAttempt('${a.id}', '${studentName}', 'clear_violation')" 
+                                    class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-bold transition" 
+                                    title="Reset pelanggaran ke 0 dan izinkan lanjut mengerjakan">
+                                    Lanjutkan (0 Pelanggaran)
+                                </button>
+                            ` : ''}
+                            <button onclick="resetStudentAttempt('${a.id}', '${studentName}', 'full_reset')" 
+                                class="px-2.5 py-1 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg text-xs font-bold transition"
+                                title="Hapus sesi dan izinkan peserta mengulang dari awal">
+                                Reset Ulang
+                            </button>
+                        </td>
                     </tr>
                 `;
             }).join('');
+        }
+
+        async function resetStudentAttempt(attemptId, studentName, mode) {
+            const confirmMsg = mode === 'clear_violation'
+                ? `Reset pelanggaran milik "${studentName}" menjadi 0/3 dan buka kembali ujiannya agar dapat melanjutkan tanpa kehilangan jawaban?`
+                : `PERHATIAN: Seluruh jawaban dan nilai "${studentName}" pada paket ini akan dihapus agar peserta dapat mengulang ujian dari awal. Lanjutkan?`;
+
+            if (!confirm(confirmMsg)) return;
+
+            showLoader('Memproses reset sesi ujian...');
+            const { error } = await sb.rpc('admin_reset_attempt', {
+                p_attempt_id: attemptId,
+                p_mode: mode
+            });
+            hideLoader();
+
+            if (error) {
+                alert('Gagal mereset sesi: ' + error.message);
+                return;
+            }
+
+            alert(mode === 'clear_violation'
+                ? `Pelanggaran "${studentName}" berhasil direset. Minta peserta memuat ulang (refresh) halaman ujiannya.`
+                : `Sesi ujian "${studentName}" berhasil dihapus. Peserta kini dapat memulai ujian kembali dari Dashboard Peserta.`);
+            loadAdminMonitoring();
+            loadAdminOverview();
         }
 
         async function exportMonitoringExcel() {
