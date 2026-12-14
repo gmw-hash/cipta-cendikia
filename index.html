@@ -49,7 +49,7 @@
     </div>
 
     <!-- ========================================================= -->
-    <!-- VIEW 1: HALAMAN LOGIN (TANPA REGISTRASI MANDIRI)          -->
+    <!-- VIEW 1: HALAMAN LOGIN                                     -->
     <!-- ========================================================= -->
     <section id="view-login" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900">
         <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
@@ -115,7 +115,6 @@
         </header>
 
         <main class="max-w-6xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
-            <!-- Kartu Identitas Peserta -->
             <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div>
                     <span class="text-xs text-slate-400 font-semibold uppercase">Nama Lengkap</span>
@@ -135,7 +134,6 @@
                 </div>
             </div>
 
-            <!-- Daftar Paket Try Out -->
             <div>
                 <h2 class="text-lg font-extrabold text-slate-800 mb-3 flex items-center gap-2">
                     <span class="w-2 h-6 bg-blue-600 rounded-full"></span> Paket Try Out Tersedia
@@ -143,7 +141,6 @@
                 <div id="participant-packages-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
             </div>
 
-            <!-- Riwayat Ujian -->
             <div>
                 <h2 class="text-lg font-extrabold text-slate-800 mb-3 flex items-center gap-2">
                     <span class="w-2 h-6 bg-emerald-600 rounded-full"></span> Riwayat Pengerjaan & Nilai
@@ -207,10 +204,9 @@
     </section>
 
     <!-- ========================================================= -->
-    <!-- VIEW 4: RUANG UJIAN CBT UTAMA (MIRIP ASESMEN RESMI)       -->
+    <!-- VIEW 4: RUANG UJIAN CBT UTAMA                             -->
     <!-- ========================================================= -->
     <section id="view-cbt-room" class="hidden min-h-screen flex flex-col bg-slate-200 select-none">
-        <!-- HEADER ATAS CBT -->
         <header class="bg-blue-900 text-white px-4 py-3 shadow-md sticky top-0 z-30">
             <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
@@ -222,25 +218,21 @@
                 </div>
 
                 <div class="flex items-center gap-3">
-                    <!-- Kontrol Ukuran Font untuk Siswa SD -->
                     <div class="hidden md:flex items-center bg-blue-950/60 rounded-lg p-1 text-xs">
                         <button onclick="changeCbtFontSize(-1)" class="px-2 py-1 hover:bg-blue-800 rounded font-bold">A-</button>
                         <span class="px-2 text-blue-200">Ukuran Teks</span>
                         <button onclick="changeCbtFontSize(1)" class="px-2 py-1 hover:bg-blue-800 rounded font-bold">A+</button>
                     </div>
 
-                    <!-- Timer Hitung Mundur -->
                     <div class="bg-slate-900 border border-slate-700 px-3.5 py-1.5 rounded-xl flex items-center gap-2">
                         <span class="text-xs text-slate-400 hidden sm:inline">Sisa Waktu:</span>
                         <span id="cbt-timer-display" class="font-mono font-extrabold text-base md:text-lg text-amber-400 tracking-wider">00:00:00</span>
                     </div>
 
-                    <!-- Tombol Toggle Daftar Soal (Mobile/Tablet) -->
                     <button onclick="toggleQuestionDrawer()" class="lg:hidden bg-blue-700 hover:bg-blue-600 px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border border-blue-500">
                         <span>Daftar Soal</span>
                     </button>
 
-                    <!-- Tombol Selesai Ujian -->
                     <button onclick="openFinishConfirmModal()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-xl text-xs md:text-sm font-extrabold shadow transition">
                         SELESAI
                     </button>
@@ -248,11 +240,8 @@
             </div>
         </header>
 
-        <!-- AREA UTAMA CBT -->
         <div class="max-w-7xl w-full mx-auto flex-1 flex gap-4 p-3 md:p-5 relative">
-            <!-- KOLOM KIRI: AREA PERTANYAAN & JAWABAN -->
             <div class="flex-1 bg-white rounded-2xl shadow-sm border border-slate-300 flex flex-col justify-between overflow-hidden">
-                <!-- Filter Mapel Peserta & Info Nomor Soal -->
                 <div class="bg-slate-50 px-5 py-3 border-b border-slate-200 space-y-2.5">
                     <div id="cbt-subject-tabs" class="flex flex-wrap items-center gap-2"></div>
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -278,26 +267,20 @@
                     </div>
                 </div>
 
-                <!-- Konten Soal (Scrollable) -->
                 <div id="cbt-question-container" class="p-5 md:p-7 flex-1 overflow-y-auto space-y-5 text-base">
-                    <!-- Teks Bacaan / Stimulus (jika ada) -->
                     <div id="cbt-reading-box" class="hidden bg-amber-50/70 border-l-4 border-amber-500 p-4 rounded-r-xl text-slate-800 leading-relaxed whitespace-pre-line"></div>
 
-                    <!-- Gambar Ilustrasi Soal (jika ada) -->
                     <div id="cbt-image-box" class="hidden">
                         <img id="cbt-question-image" src="" alt="Ilustrasi Soal" onclick="zoomImage(this.src)"
                             class="max-h-72 rounded-xl border border-slate-300 shadow-xs cursor-zoom-in hover:opacity-95 transition">
                         <p class="text-xs text-slate-400 mt-1">Klik gambar untuk memperbesar</p>
                     </div>
 
-                    <!-- Teks Pertanyaan -->
                     <div id="cbt-question-text" class="font-medium text-slate-900 leading-relaxed whitespace-pre-line"></div>
 
-                    <!-- Area Pilihan Jawaban Dinamis (PG / PGK-MCMA / PGK Kategori) -->
                     <div id="cbt-options-container" class="space-y-3 pt-2"></div>
                 </div>
 
-                <!-- NAVIGASI BAWAH CBT -->
                 <div class="bg-slate-100 px-5 py-3.5 border-t border-slate-300 flex flex-wrap items-center justify-between gap-3">
                     <button id="btn-cbt-prev" onclick="navigateQuestion(-1)" class="px-5 py-2.5 rounded-xl bg-slate-600 hover:bg-slate-700 disabled:opacity-40 text-white font-bold text-sm transition">
                         ← KEMBALI
@@ -314,17 +297,14 @@
                 </div>
             </div>
 
-            <!-- KOLOM KANAN: PANEL TABEL NOMOR SOAL -->
             <aside id="cbt-number-panel" class="hidden lg:flex flex-col w-80 bg-white rounded-2xl shadow-sm border border-slate-300 p-4 h-fit sticky top-20">
                 <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200">
                     <h3 class="font-extrabold text-sm text-slate-800">NOMOR SOAL</h3>
                     <button onclick="toggleQuestionDrawer()" class="lg:hidden text-xs font-bold text-red-600">Tutup ✕</button>
                 </div>
 
-                <!-- Grid Nomor -->
                 <div id="cbt-number-grid" class="grid grid-cols-5 gap-2 max-h-80 overflow-y-auto pr-1"></div>
 
-                <!-- Legenda Warna -->
                 <div class="mt-4 pt-3 border-t border-slate-200 space-y-2 text-xs text-slate-600">
                     <p class="font-bold text-slate-800">Keterangan Warna:</p>
                     <div class="grid grid-cols-2 gap-2">
@@ -337,7 +317,6 @@
             </aside>
         </div>
 
-        <!-- MODAL KONFIRMASI SELESAI UJIAN -->
         <div id="modal-confirm-finish" class="fixed inset-0 bg-slate-900/70 z-50 hidden items-center justify-center p-4">
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
                 <h3 class="text-xl font-extrabold text-slate-900">Konfirmasi Selesai Ujian</h3>
@@ -358,7 +337,6 @@
             </div>
         </div>
 
-        <!-- MODAL PERINGATAN PELANGGARAN BERALIH LAYAR (ANTI-CURANG) -->
         <div id="modal-cheat-warning" class="fixed inset-0 bg-red-950/85 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
             <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border-4 border-red-600 text-center space-y-4">
                 <div class="w-16 h-16 bg-red-100 text-red-600 rounded-full mx-auto flex items-center justify-center">
@@ -398,7 +376,6 @@
                 </div>
             </div>
 
-            <!-- Area yang akan dicetak ke PDF -->
             <div id="printable-result-area" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8 space-y-6">
                 <div class="border-b-2 border-blue-800 pb-4 flex flex-wrap justify-between items-center gap-4">
                     <div>
@@ -411,7 +388,6 @@
                     </div>
                 </div>
 
-                <!-- Identitas & Statistik -->
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs md:text-sm">
                     <div><span class="text-slate-400 block text-xs">Nama Peserta</span><strong id="res-name">-</strong></div>
                     <div><span class="text-slate-400 block text-xs">NISN / Sekolah</span><strong id="res-school">-</strong></div>
@@ -434,7 +410,6 @@
                     </div>
                 </div>
 
-                <!-- Bagian Pembahasan Soal -->
                 <div id="res-explanations-wrapper" class="pt-4 border-t border-slate-200 space-y-5">
                     <h3 class="text-lg font-extrabold text-slate-800">Pembahasan Soal & Kunci Jawaban</h3>
                     <div id="res-explanations-list" class="space-y-6"></div>
@@ -456,7 +431,7 @@
             <nav class="p-3 space-y-1 flex-1 text-sm font-medium">
                 <button onclick="switchAdminTab('tab-admin-overview', this)" class="admin-nav-btn w-full text-left px-4 py-2.5 rounded-xl bg-blue-600 text-white">📊 Dashboard & Statistik</button>
                 <button onclick="switchAdminTab('tab-admin-users', this)" class="admin-nav-btn w-full text-left px-4 py-2.5 rounded-xl hover:bg-slate-800">👥 Manajemen Peserta</button>
-                <button onclick="switchAdminTab('tab-admin-questions', this)" class="admin-nav-btn w-full text-left px-4 py-2.5 rounded-xl hover:bg-slate-800">📚 Bank Soal & Mapel</button>
+                <button onclick="switchAdminTab('tab-admin-questions', this)" class="admin-nav-btn w-full text-left px-4 py-2.5 rounded-xl hover:bg-slate-800">📚 Bank Soal & Edit Soal</button>
                 <button onclick="switchAdminTab('tab-admin-packages', this)" class="admin-nav-btn w-full text-left px-4 py-2.5 rounded-xl hover:bg-slate-800">📝 Paket Try Out</button>
                 <button onclick="switchAdminTab('tab-admin-monitoring', this)" class="admin-nav-btn w-full text-left px-4 py-2.5 rounded-xl hover:bg-slate-800">📈 Monitoring & Reset Sesi</button>
             </nav>
@@ -504,7 +479,6 @@
                     </div>
                 </div>
 
-                <!-- Form Tambah Peserta Satuan -->
                 <form id="form-add-participant" class="bg-white p-5 rounded-2xl border border-slate-200 grid grid-cols-1 md:grid-cols-6 gap-3">
                     <input type="text" id="new-p-name" placeholder="Nama Lengkap" required class="border rounded-xl px-3 py-2 text-sm">
                     <input type="text" id="new-p-username" placeholder="Username Login" required class="border rounded-xl px-3 py-2 text-sm">
@@ -517,7 +491,6 @@
                     </div>
                 </form>
 
-                <!-- Tabel Peserta -->
                 <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
                     <table class="w-full text-left text-sm">
                         <thead class="bg-slate-50 border-b text-xs uppercase text-slate-500">
@@ -535,7 +508,7 @@
                 </div>
             </div>
 
-            <!-- TAB 3: BANK SOAL & PILIHAN MAPEL -->
+            <!-- TAB 3: BANK SOAL, TAMBAH & EDIT SOAL -->
             <div id="tab-admin-questions" class="admin-tab hidden space-y-5">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <h2 class="text-2xl font-extrabold text-slate-800">Bank Soal & Mata Pelajaran TKA</h2>
@@ -549,8 +522,17 @@
                     </div>
                 </div>
 
-                <!-- Form Tambah Soal -->
-                <form id="form-add-question" class="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
+                <!-- Form Tambah / Edit Soal -->
+                <form id="form-add-question" class="bg-white p-5 rounded-2xl border-2 border-slate-200 space-y-4">
+                    <div class="flex items-center justify-between border-b pb-2">
+                        <h3 id="question-form-title" class="font-extrabold text-base text-blue-900">Tambah Soal Baru ke Bank Soal</h3>
+                        <button type="button" id="btn-cancel-edit-question" onclick="cancelEditQuestion()" class="hidden px-3 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-xs font-bold">
+                            Batal Edit ✕
+                        </button>
+                    </div>
+                    <input type="hidden" id="editing-question-id" value="">
+                    <input type="hidden" id="editing-question-existing-img" value="">
+
                     <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
                         <div>
                             <label class="block text-xs font-bold text-slate-500 mb-1">Mata Pelajaran TKA</label>
@@ -579,20 +561,31 @@
                     </div>
                     <textarea id="q-reading" rows="2" placeholder="Teks Bacaan Literasi / Stimulus Soal (Opsional)" class="w-full border rounded-xl p-3 text-sm"></textarea>
                     <textarea id="q-text" rows="3" required placeholder="Tulis Pertanyaan Soal di sini..." class="w-full border rounded-xl p-3 text-sm"></textarea>
+                    
                     <div class="flex flex-wrap items-center gap-4">
                         <div class="text-xs">
-                            <label class="font-bold block mb-1">Unggah Gambar Ilustrasi Soal (Opsional):</label>
+                            <label class="font-bold block mb-1">Unggah Gambar Ilustrasi Soal (Opsional / Ganti Gambar):</label>
                             <input type="file" id="q-image-file" accept="image/*" class="text-xs">
                         </div>
+                        <div id="editing-image-preview" class="hidden flex items-center gap-2 bg-slate-50 p-2 rounded-lg border">
+                            <img id="editing-image-thumb" src="" class="h-12 w-12 rounded object-cover">
+                            <button type="button" onclick="removeExistingQuestionImage()" class="text-xs text-red-600 font-bold hover:underline">Hapus Gambar</button>
+                        </div>
                     </div>
+
                     <div id="admin-options-builder" class="space-y-2 bg-slate-50 p-4 rounded-xl border"></div>
                     <textarea id="q-explanation" rows="2" placeholder="Pembahasan lengkap soal..." class="w-full border rounded-xl p-3 text-sm"></textarea>
-                    <button type="submit" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Simpan Soal ke Bank Soal</button>
+                    
+                    <div class="flex gap-2">
+                        <button type="submit" id="btn-submit-question" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm">
+                            Simpan Soal ke Bank Soal
+                        </button>
+                    </div>
                 </form>
 
                 <!-- Filter Mapel Daftar Bank Soal -->
-                <div class="bg-white p-4 rounded-2xl border border-slate-200 flex items-center justify-between">
-                    <span class="font-bold text-sm text-slate-700">Daftar Soal Tersimpan</span>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                    <span class="font-bold text-sm text-slate-700">Daftar Soal Tersimpan (Klik Edit untuk memperbaiki soal hasil impor)</span>
                     <select id="filter-q-subject" onchange="loadAdminQuestions()" class="border rounded-xl px-3 py-1.5 text-sm font-semibold">
                         <option value="ALL">Semua Mata Pelajaran</option>
                     </select>
@@ -600,7 +593,7 @@
                 <div id="admin-questions-list" class="space-y-3"></div>
             </div>
 
-            <!-- TAB 4: PAKET TRY OUT -->
+            <!-- TAB 4: PAKET TRY OUT & KELOLA ISI SOAL PAKET -->
             <div id="tab-admin-packages" class="admin-tab hidden space-y-5">
                 <h2 class="text-2xl font-extrabold text-slate-800">Manajemen Paket Try Out</h2>
                 <form id="form-add-package" class="bg-white p-5 rounded-2xl border border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
@@ -619,7 +612,33 @@
                         <button type="submit" class="ml-auto bg-blue-700 text-white font-bold px-5 py-2 rounded-xl">Buat Paket</button>
                     </div>
                 </form>
+
                 <div id="admin-packages-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+                <!-- Panel Kelola Soal di Dalam Paket Terpilih (Mencegah Soal Bertubrukan) -->
+                <div id="package-questions-manager" class="hidden bg-white p-6 rounded-2xl border-2 border-indigo-600 shadow-lg space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+                        <div>
+                            <span class="text-xs font-bold text-indigo-600 uppercase">Pengaturan Isi Soal Paket</span>
+                            <h3 id="pkg-mgr-title" class="text-lg font-extrabold text-slate-900">Nama Paket</h3>
+                        </div>
+                        <button onclick="document.getElementById('package-questions-manager').classList.add('hidden')" class="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 rounded-lg text-xs font-bold">
+                            Tutup Panel ✕
+                        </button>
+                    </div>
+
+                    <div class="bg-indigo-50 p-3.5 rounded-xl border border-indigo-200 flex flex-wrap items-center gap-2">
+                        <select id="pkg-mgr-add-select" class="flex-1 min-w-[220px] border rounded-lg px-3 py-2 text-xs font-semibold bg-white"></select>
+                        <button onclick="addSingleQuestionToPackage()" class="bg-indigo-700 hover:bg-indigo-800 text-white font-bold px-4 py-2 rounded-lg text-xs">
+                            + Masukkan Soal ke Paket Ini
+                        </button>
+                    </div>
+
+                    <div>
+                        <h4 class="text-xs font-bold uppercase text-slate-500 mb-2">Daftar Soal dalam Paket Ini (Klik Keluarkan jika tidak sesuai / bertubrukan):</h4>
+                        <div id="pkg-mgr-list" class="space-y-2 max-h-96 overflow-y-auto"></div>
+                    </div>
+                </div>
             </div>
 
             <!-- TAB 5: MONITORING HASIL & RESET SESI -->
@@ -1352,8 +1371,10 @@
             html2pdf().set(opt).from(element).save();
         }
 
-        // 5. DASHBOARD ADMIN & MANAJEMEN MAPEL / SOAL / PESERTA / RESET SESI
+        // 5. DASHBOARD ADMIN: MANAJEMEN PESERTA, EDIT SOAL, KELOLA PAKET & RESET SESI
         let adminChartInstance = null;
+        let cachedQuestionsList = [];
+        let managingPackageId = null;
 
         function switchAdminTab(tabId, btnEl) {
             document.querySelectorAll('.admin-tab').forEach(el => el.classList.add('hidden'));
@@ -1506,6 +1527,7 @@
             XLSX.writeFile(wb, 'Daftar_Peserta_TryOut_TKA.xlsx');
         }
 
+        // --- BANK SOAL + EDIT SOAL ---
         async function createNewSubjectPrompt() {
             const name = prompt('Masukkan nama Mata Pelajaran baru (contoh: IPAS, Bahasa Inggris):');
             if (!name || !name.trim()) return;
@@ -1545,309 +1567,4 @@
         async function loadAdminQuestions() {
             renderAdminOptionInputs();
             const { data: subjects } = await sb.from('subjects').select('*').order('subject_name');
-            const subjSelect = document.getElementById('q-subject');
-            const filterSelect = document.getElementById('filter-q-subject');
-            const currentFilter = filterSelect ? filterSelect.value : 'ALL';
-
-            if (!subjects || subjects.length === 0) {
-                const { data: created } = await sb.from('subjects').insert([
-                    { subject_name: 'Matematika' },
-                    { subject_name: 'Bahasa Indonesia' }
-                ]).select();
-                subjSelect.innerHTML = created.map(s => `<option value="${s.id}">${s.subject_name}</option>`).join('');
-            } else {
-                subjSelect.innerHTML = subjects.map(s => `<option value="${s.id}">${s.subject_name}</option>`).join('');
-                if (filterSelect) {
-                    filterSelect.innerHTML = `<option value="ALL">Semua Mata Pelajaran</option>` +
-                        subjects.map(s => `<option value="${s.id}" ${currentFilter === s.id ? 'selected' : ''}>${s.subject_name}</option>`).join('');
-                }
-            }
-
-            let query = sb.from('question_banks').select('*, subjects(subject_name), question_options(*)').order('created_at', { ascending: false });
-            if (currentFilter && currentFilter !== 'ALL') {
-                query = query.eq('subject_id', currentFilter);
-            }
-
-            const { data: questions } = await query;
-            document.getElementById('admin-questions-list').innerHTML = (questions || []).map((q, i) => `
-                <div class="bg-white p-4 rounded-xl border border-slate-200 flex justify-between items-start gap-4">
-                    <div>
-                        <span class="text-xs font-extrabold bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded">${q.subjects?.subject_name || 'Umum'}</span>
-                        <span class="text-xs font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded ml-1">${q.question_type}</span>
-                        <span class="text-xs text-slate-400 ml-2">${q.material || 'Umum'}</span>
-                        <p class="font-semibold text-sm mt-1.5">${i + 1}. ${q.question_text}</p>
-                    </div>
-                    <button onclick="deleteQuestion('${q.id}')" class="text-xs text-red-600 font-bold hover:underline">Hapus</button>
-                </div>
-            `).join('');
-        }
-
-        document.getElementById('form-add-question').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            showLoader('Menyimpan soal...');
-            let imageUrl = null;
-            const fileInput = document.getElementById('q-image-file');
-            if (fileInput.files.length > 0) {
-                const file = fileInput.files[0];
-                const filePath = `soal_${Date.now()}_${file.name}`;
-                const { error: upErr } = await sb.storage.from('exam-images').upload(filePath, file);
-                if (!upErr) {
-                    const { data: pub } = sb.storage.from('exam-images').getPublicUrl(filePath);
-                    imageUrl = pub.publicUrl;
-                }
-            }
-
-            const qType = document.getElementById('q-type').value;
-            const { data: newQ, error } = await sb.from('question_banks').insert({
-                subject_id: document.getElementById('q-subject').value,
-                question_type: qType,
-                reading_text: document.getElementById('q-reading').value || null,
-                question_text: document.getElementById('q-text').value,
-                image_url: imageUrl,
-                material: document.getElementById('q-material').value,
-                difficulty: document.getElementById('q-difficulty').value,
-                explanation: document.getElementById('q-explanation').value
-            }).select().single();
-
-            if (error) { hideLoader(); alert(error.message); return; }
-
-            let optionsPayload = [];
-            if (qType === 'PG' || qType === 'PGK_MCMA') {
-                const checked = Array.from(document.querySelectorAll('input[name="correct_opt"]:checked')).map(el => el.value);
-                optionsPayload = ['A', 'B', 'C', 'D'].map(lbl => ({
-                    question_id: newQ.id,
-                    option_label: lbl,
-                    option_text: document.getElementById(`opt-text-${lbl}`).value,
-                    is_correct: checked.includes(lbl)
-                }));
-            } else {
-                optionsPayload = [1, 2, 3].map(num => ({
-                    question_id: newQ.id,
-                    option_label: `P${num}`,
-                    option_text: document.getElementById(`cat-text-${num}`).value,
-                    category_answer: document.getElementById(`cat-ans-${num}`).value
-                }));
-            }
-
-            await sb.from('question_options').insert(optionsPayload);
-            hideLoader();
-            e.target.reset();
-            loadAdminQuestions();
-        });
-
-        async function deleteQuestion(id) {
-            if (!confirm('Hapus soal ini?')) return;
-            await sb.from('question_banks').delete().eq('id', id);
-            loadAdminQuestions();
-        }
-
-        function downloadQuestionTemplate() {
-            const ws = XLSX.utils.json_to_sheet([
-                { question_type: 'PG', material: 'Bilangan', question_text: 'Hasil dari 25 x 4 adalah...', opt_a: '80', opt_b: '100', opt_c: '120', opt_d: '150', correct_key: 'B', explanation: '25 dikali 4 sama dengan 100.' }
-            ]);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'Bank_Soal');
-            XLSX.writeFile(wb, 'Template_Import_Soal_TKA.xlsx');
-        }
-
-        async function importQuestionsExcel(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            showLoader('Mengimpor soal dari Excel...');
-            const data = await file.arrayBuffer();
-            const wb = XLSX.read(data);
-            const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
-            const subjectId = document.getElementById('q-subject').value;
-
-            for (const r of rows) {
-                const { data: q } = await sb.from('question_banks').insert({
-                    subject_id: subjectId,
-                    question_type: r.question_type || 'PG',
-                    material: r.material || '',
-                    question_text: r.question_text,
-                    explanation: r.explanation || ''
-                }).select().single();
-
-                if (q) {
-                    const keys = String(r.correct_key || '').split(',').map(k => k.trim().toUpperCase());
-                    await sb.from('question_options').insert([
-                        { question_id: q.id, option_label: 'A', option_text: String(r.opt_a), is_correct: keys.includes('A') },
-                        { question_id: q.id, option_label: 'B', option_text: String(r.opt_b), is_correct: keys.includes('B') },
-                        { question_id: q.id, option_label: 'C', option_text: String(r.opt_c), is_correct: keys.includes('C') },
-                        { question_id: q.id, option_label: 'D', option_text: String(r.opt_d), is_correct: keys.includes('D') }
-                    ]);
-                }
-            }
-            hideLoader();
-            alert(`${rows.length} soal berhasil diimpor!`);
-            loadAdminQuestions();
-        }
-
-        document.getElementById('form-add-package').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            showLoader('Membuat paket try out...');
-            const selectedSubjectId = document.getElementById('pkg-subject').value || null;
-
-            const { data: pkg, error } = await sb.from('exam_packages').insert({
-                package_name: document.getElementById('pkg-name').value,
-                subject_id: selectedSubjectId,
-                duration: Number(document.getElementById('pkg-duration').value),
-                start_time: new Date(document.getElementById('pkg-start').value).toISOString(),
-                end_time: new Date(document.getElementById('pkg-end').value).toISOString(),
-                strict_anti_cheat: document.getElementById('pkg-anti-cheat').checked,
-                randomize_questions: document.getElementById('pkg-random-q').checked,
-                show_results: document.getElementById('pkg-show-res').checked,
-                show_explanations: document.getElementById('pkg-show-exp').checked
-            }).select().single();
-
-            let qQuery = sb.from('question_banks').select('id');
-            if (selectedSubjectId) {
-                qQuery = qQuery.eq('subject_id', selectedSubjectId);
-            }
-            const { data: matchedQ } = await qQuery;
-
-            if (pkg && matchedQ?.length) {
-                const links = matchedQ.map((q, idx) => ({ exam_id: pkg.id, question_id: q.id, question_order: idx + 1 }));
-                await sb.from('exam_questions').insert(links);
-            }
-            hideLoader();
-            if (error) alert(error.message);
-            else { e.target.reset(); loadAdminPackages(); }
-        });
-
-        async function loadAdminPackages() {
-            const { data: subjects } = await sb.from('subjects').select('*').order('subject_name');
-            const pkgSubjSelect = document.getElementById('pkg-subject');
-            if (pkgSubjSelect && subjects) {
-                pkgSubjSelect.innerHTML = `<option value="">Semua Mapel Gabungan (TKA Lengkap)</option>` +
-                    subjects.map(s => `<option value="${s.id}">Khusus Mapel: ${s.subject_name}</option>`).join('');
-            }
-
-            const { data } = await sb.from('exam_packages').select('*, subjects(subject_name)').order('created_at', { ascending: false });
-            document.getElementById('admin-packages-list').innerHTML = (data || []).map(p => `
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
-                    <div class="flex justify-between items-start">
-                        <div>
-                            <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">${p.subjects?.subject_name || 'Semua Mapel TKA'}</span>
-                            <h3 class="font-extrabold text-base mt-1">${p.package_name}</h3>
-                            <p class="text-xs text-slate-500">Durasi: ${p.duration} Menit • Anti-Curang: ${p.strict_anti_cheat !== false ? 'Aktif (Maks 3x)' : 'Nonaktif'}</p>
-                        </div>
-                        <span class="px-2.5 py-1 rounded-full text-xs font-bold ${p.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200'}">${p.is_active ? 'Aktif' : 'Nonaktif'}</span>
-                    </div>
-                    <div class="flex flex-wrap gap-2 pt-2 border-t text-xs">
-                        <button onclick="togglePackageFlag('${p.id}', 'show_results', ${!p.show_results})" class="px-3 py-1.5 rounded-lg border font-bold ${p.show_results ? 'bg-blue-50 text-blue-700 border-blue-200' : ''}">
-                            Nilai: ${p.show_results ? 'Tampil' : 'Sembunyi'}
-                        </button>
-                        <button onclick="togglePackageFlag('${p.id}', 'show_explanations', ${!p.show_explanations})" class="px-3 py-1.5 rounded-lg border font-bold ${p.show_explanations ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : ''}">
-                            Pembahasan: ${p.show_explanations ? 'Terbuka' : 'Terkunci'}
-                        </button>
-                        <button onclick="togglePackageFlag('${p.id}', 'strict_anti_cheat', ${!(p.strict_anti_cheat !== false)})" class="px-3 py-1.5 rounded-lg border font-bold ${p.strict_anti_cheat !== false ? 'bg-red-50 text-red-700 border-red-200' : ''}">
-                            Anti-Curang: ${p.strict_anti_cheat !== false ? 'ON' : 'OFF'}
-                        </button>
-                        <button onclick="togglePackageFlag('${p.id}', 'is_active', ${!p.is_active})" class="px-3 py-1.5 rounded-lg border font-bold">
-                            ${p.is_active ? 'Nonaktifkan' : 'Aktifkan'}
-                        </button>
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        async function togglePackageFlag(id, field, val) {
-            await sb.from('exam_packages').update({ [field]: val }).eq('id', id);
-            loadAdminPackages();
-        }
-
-        async function loadAdminMonitoring() {
-            const { data } = await sb
-                .from('exam_attempts')
-                .select('*, profiles(full_name, nisn, school, class), exam_packages(package_name), exam_results(*)')
-                .order('started_at', { ascending: false });
-
-            document.getElementById('admin-monitoring-tbody').innerHTML = (data || []).map(a => {
-                const r = a.exam_results?.[0] || a.exam_results || {};
-                const vCount = a.violation_count || 0;
-                const studentName = (a.profiles?.full_name || 'Peserta').replace(/'/g, "\\'");
-                return `
-                    <tr>
-                        <td class="p-3 font-bold">${a.profiles?.full_name || '-'} <span class="block text-xs font-normal text-slate-400">${a.profiles?.nisn || ''}</span></td>
-                        <td class="p-3 text-xs">${a.profiles?.school || '-'} (${a.profiles?.class || '-'})</td>
-                        <td class="p-3 text-xs font-semibold">${a.exam_packages?.package_name || '-'}</td>
-                        <td class="p-3 text-xs"><span class="text-emerald-600 font-bold">${r.total_correct ?? 0}B</span> / <span class="text-red-600 font-bold">${r.total_wrong ?? 0}S</span> / ${r.total_unanswered ?? 0}K</td>
-                        <td class="p-3 text-xs font-bold ${vCount >= 3 ? 'text-red-600' : vCount > 0 ? 'text-amber-600' : 'text-slate-500'}">${vCount} / 3</td>
-                        <td class="p-3 font-black text-blue-700">${a.total_score}</td>
-                        <td class="p-3 text-xs font-bold">
-                            <span class="px-2 py-0.5 rounded-full ${a.status === 'completed' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
-                                ${a.status === 'completed' ? 'Selesai' : 'Sedang Ujian'}
-                            </span>
-                        </td>
-                        <td class="p-3 text-right space-x-1 whitespace-nowrap">
-                            ${vCount > 0 ? `
-                                <button onclick="resetStudentAttempt('${a.id}', '${studentName}', 'clear_violation')" 
-                                    class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-bold transition" 
-                                    title="Reset pelanggaran ke 0 dan izinkan lanjut mengerjakan">
-                                    Lanjutkan (0 Pelanggaran)
-                                </button>
-                            ` : ''}
-                            <button onclick="resetStudentAttempt('${a.id}', '${studentName}', 'full_reset')" 
-                                class="px-2.5 py-1 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg text-xs font-bold transition"
-                                title="Hapus sesi dan izinkan peserta mengulang dari awal">
-                                Reset Ulang
-                            </button>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
-        }
-
-        async function resetStudentAttempt(attemptId, studentName, mode) {
-            const confirmMsg = mode === 'clear_violation'
-                ? `Reset pelanggaran milik "${studentName}" menjadi 0/3 dan buka kembali ujiannya agar dapat melanjutkan tanpa kehilangan jawaban?`
-                : `PERHATIAN: Seluruh jawaban dan nilai "${studentName}" pada paket ini akan dihapus agar peserta dapat mengulang ujian dari awal. Lanjutkan?`;
-
-            if (!confirm(confirmMsg)) return;
-
-            showLoader('Memproses reset sesi ujian...');
-            const { error } = await sb.rpc('admin_reset_attempt', {
-                p_attempt_id: attemptId,
-                p_mode: mode
-            });
-            hideLoader();
-
-            if (error) {
-                alert('Gagal mereset sesi: ' + error.message);
-                return;
-            }
-
-            alert(mode === 'clear_violation'
-                ? `Pelanggaran "${studentName}" berhasil direset. Minta peserta memuat ulang (refresh) halaman ujiannya.`
-                : `Sesi ujian "${studentName}" berhasil dihapus. Peserta kini dapat memulai ujian kembali dari Dashboard Peserta.`);
-            loadAdminMonitoring();
-            loadAdminOverview();
-        }
-
-        async function exportMonitoringExcel() {
-            const { data } = await sb.from('exam_attempts').select('*, profiles(full_name, nisn, school, class), exam_packages(package_name), exam_results(*)');
-            const rows = (data || []).map(a => {
-                const r = a.exam_results?.[0] || a.exam_results || {};
-                return {
-                    Nama_Peserta: a.profiles?.full_name,
-                    NISN: a.profiles?.nisn,
-                    Sekolah: a.profiles?.school,
-                    Kelas: a.profiles?.class,
-                    Paket_Ujian: a.exam_packages?.package_name,
-                    Benar: r.total_correct ?? 0,
-                    Salah: r.total_wrong ?? 0,
-                    Kosong: r.total_unanswered ?? 0,
-                    Pelanggaran_Layar: a.violation_count ?? 0,
-                    Nilai_Akhir: a.total_score,
-                    Status: a.status
-                };
-            });
-            const ws = XLSX.utils.json_to_sheet(rows);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Nilai_TKA');
-            XLSX.writeFile(wb, 'Rekap_Hasil_TryOut_TKA_Cipta_Cendikia.xlsx');
-        }
-    </script>
-</body>
-</html>
+            const subjSelect = document.getElementById('
