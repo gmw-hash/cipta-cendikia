@@ -677,7 +677,7 @@
     <script>
         // 1. KONFIGURASI SUPABASE (Ganti ANON_KEY_PUBLIK_ANDA dengan Anon Key dari Supabase Anda)
         const SUPABASE_URL = 'https://twrjzurmsvdwrepirced.supabase.co';
-        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR3cmp6dXJtc3Zkd3JlcGlyY2VkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MjEyMzAsImV4cCI6MjExMjQ5NzIzMH0.pJX_tvpmKN684Hp8uJ3IgIh0rtbQN7unFA20St7JNs4';
+        const SUPABASE_ANON_KEY = 'ANON_KEY_PUBLIK_ANDA';
 
         const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -1567,4 +1567,309 @@
         async function loadAdminQuestions() {
             renderAdminOptionInputs();
             const { data: subjects } = await sb.from('subjects').select('*').order('subject_name');
-            const subjSelect = document.getElementById('
+            const subjSelect = document.getElementById('q-subject');
+            const filterSelect = document.getElementById('filter-q-subject');
+            const currentFilter = filterSelect ? filterSelect.value : 'ALL';
+
+            if (!subjects || subjects.length === 0) {
+                const { data: created } = await sb.from('subjects').insert([
+                    { subject_name: 'Matematika' },
+                    { subject_name: 'Bahasa Indonesia' }
+                ]).select();
+                subjSelect.innerHTML = created.map(s => `<option value="${s.id}">${s.subject_name}</option>`).join('');
+            } else {
+                subjSelect.innerHTML = subjects.map(s => `<option value="${s.id}">${s.subject_name}</option>`).join('');
+                if (filterSelect) {
+                    filterSelect.innerHTML = `<option value="ALL">Semua Mata Pelajaran</option>` +
+                        subjects.map(s => `<option value="${s.id}" ${currentFilter === s.id ? 'selected' : ''}>${s.subject_name}</option>`).join('');
+                }
+            }
+
+            let query = sb.from('question_banks').select('*, subjects(subject_name), question_options(*)').order('created_at', { ascending: false });
+            if (currentFilter && currentFilter !== 'ALL') {
+                query = query.eq('subject_id', currentFilter);
+            }
+
+            const { data: questions } = await query;
+            document.getElementById('admin-questions-list').innerHTML = (questions || []).map((q, i) => `
+                <div class="bg-white p-4 rounded-xl border border-slate-200 flex justify-between items-start gap-4">
+                    <div>
+                        <span class="text-xs font-extrabold bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded">${q.subjects?.subject_name || 'Umum'}</span>
+                        <span class="text-xs font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded ml-1">${q.question_type}</span>
+                        <span class="text-xs text-slate-400 ml-2">${q.material || 'Umum'}</span>
+                        <p class="font-semibold text-sm mt-1.5">${i + 1}. ${q.question_text}</p>
+                    </div>
+                    <button onclick="deleteQuestion('${q.id}')" class="text-xs text-red-600 font-bold hover:underline">Hapus</button>
+                </div>
+            `).join('');
+        }
+
+        document.getElementById('form-add-question').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            showLoader('Menyimpan soal...');
+            let imageUrl = null;
+            const fileInput = document.getElementById('q-image-file');
+            if (fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                const filePath = `soal_${Date.now()}_${file.name}`;
+                const { error: upErr } = await sb.storage.from('exam-images').upload(filePath, file);
+                if (!upErr) {
+                    const { data: pub } = sb.storage.from('exam-images').getPublicUrl(filePath);
+                    imageUrl = pub.publicUrl;
+                }
+            }
+
+            const qType = document.getElementById('q-type').value;
+            const { data: newQ, error } = await sb.from('question_banks').insert({
+                subject_id: document.getElementById('q-subject').value,
+                question_type: qType,
+                reading_text: document.getElementById('q-reading').value || null,
+                question_text: document.getElementById('q-text').value,
+                image_url: imageUrl,
+                material: document.getElementById('q-material').value,
+                difficulty: document.getElementById('q-difficulty').value,
+                explanation: document.getElementById('q-explanation').value
+            }).select().single();
+
+            if (error) { hideLoader(); alert(error.message); return; }
+
+            let optionsPayload = [];
+            if (qType === 'PG' || qType === 'PGK_MCMA') {
+                const checked = Array.from(document.querySelectorAll('input[name="correct_opt"]:checked')).map(el => el.value);
+                optionsPayload = ['A', 'B', 'C', 'D'].map(lbl => ({
+                    question_id: newQ.id,
+                    option_label: lbl,
+                    option_text: document.getElementById(`opt-text-${lbl}`).value,
+                    is_correct: checked.includes(lbl)
+                }));
+            } else {
+                optionsPayload = [1, 2, 3].map(num => ({
+                    question_id: newQ.id,
+                    option_label: `P${num}`,
+                    option_text: document.getElementById(`cat-text-${num}`).value,
+                    category_answer: document.getElementById(`cat-ans-${num}`).value
+                }));
+            }
+
+            await sb.from('question_options').insert(optionsPayload);
+            hideLoader();
+            e.target.reset();
+            loadAdminQuestions();
+        });
+
+        async function deleteQuestion(id) {
+            if (!confirm('Hapus soal ini?')) return;
+            await sb.from('question_banks').delete().eq('id', id);
+            loadAdminQuestions();
+        }
+
+        function downloadQuestionTemplate() {
+            const ws = XLSX.utils.json_to_sheet([
+                { question_type: 'PG', material: 'Bilangan', question_text: 'Hasil dari 25 x 4 adalah...', opt_a: '80', opt_b: '100', opt_c: '120', opt_d: '150', correct_key: 'B', explanation: '25 dikali 4 sama dengan 100.' }
+            ]);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Bank_Soal');
+            XLSX.writeFile(wb, 'Template_Import_Soal_TKA.xlsx');
+        }
+
+        async function importQuestionsExcel(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            showLoader('Mengimpor soal dari Excel...');
+            const data = await file.arrayBuffer();
+            const wb = XLSX.read(data);
+            const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+            const subjectId = document.getElementById('q-subject').value;
+
+            for (const r of rows) {
+                const { data: q } = await sb.from('question_banks').insert({
+                    subject_id: subjectId,
+                    question_type: r.question_type || 'PG',
+                    material: r.material || '',
+                    question_text: r.question_text,
+                    explanation: r.explanation || ''
+                }).select().single();
+
+                if (q) {
+                    const keys = String(r.correct_key || '').split(',').map(k => k.trim().toUpperCase());
+                    await sb.from('question_options').insert([
+                        { question_id: q.id, option_label: 'A', option_text: String(r.opt_a), is_correct: keys.includes('A') },
+                        { question_id: q.id, option_label: 'B', option_text: String(r.opt_b), is_correct: keys.includes('B') },
+                        { question_id: q.id, option_label: 'C', option_text: String(r.opt_c), is_correct: keys.includes('C') },
+                        { question_id: q.id, option_label: 'D', option_text: String(r.opt_d), is_correct: keys.includes('D') }
+                    ]);
+                }
+            }
+            hideLoader();
+            alert(`${rows.length} soal berhasil diimpor!`);
+            loadAdminQuestions();
+        }
+
+        document.getElementById('form-add-package').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            showLoader('Membuat paket try out...');
+            const selectedSubjectId = document.getElementById('pkg-subject').value || null;
+
+            const { data: pkg, error } = await sb.from('exam_packages').insert({
+                package_name: document.getElementById('pkg-name').value,
+                subject_id: selectedSubjectId,
+                duration: Number(document.getElementById('pkg-duration').value),
+                start_time: new Date(document.getElementById('pkg-start').value).toISOString(),
+                end_time: new Date(document.getElementById('pkg-end').value).toISOString(),
+                strict_anti_cheat: document.getElementById('pkg-anti-cheat').checked,
+                randomize_questions: document.getElementById('pkg-random-q').checked,
+                show_results: document.getElementById('pkg-show-res').checked,
+                show_explanations: document.getElementById('pkg-show-exp').checked
+            }).select().single();
+
+            let qQuery = sb.from('question_banks').select('id');
+            if (selectedSubjectId) {
+                qQuery = qQuery.eq('subject_id', selectedSubjectId);
+            }
+            const { data: matchedQ } = await qQuery;
+
+            if (pkg && matchedQ?.length) {
+                const links = matchedQ.map((q, idx) => ({ exam_id: pkg.id, question_id: q.id, question_order: idx + 1 }));
+                await sb.from('exam_questions').insert(links);
+            }
+            hideLoader();
+            if (error) alert(error.message);
+            else { e.target.reset(); loadAdminPackages(); }
+        });
+
+        async function loadAdminPackages() {
+            const { data: subjects } = await sb.from('subjects').select('*').order('subject_name');
+            const pkgSubjSelect = document.getElementById('pkg-subject');
+            if (pkgSubjSelect && subjects) {
+                pkgSubjSelect.innerHTML = `<option value="">Semua Mapel Gabungan (TKA Lengkap)</option>` +
+                    subjects.map(s => `<option value="${s.id}">Khusus Mapel: ${s.subject_name}</option>`).join('');
+            }
+
+            const { data } = await sb.from('exam_packages').select('*, subjects(subject_name)').order('created_at', { ascending: false });
+            document.getElementById('admin-packages-list').innerHTML = (data || []).map(p => `
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">${p.subjects?.subject_name || 'Semua Mapel TKA'}</span>
+                            <h3 class="font-extrabold text-base mt-1">${p.package_name}</h3>
+                            <p class="text-xs text-slate-500">Durasi: ${p.duration} Menit • Anti-Curang: ${p.strict_anti_cheat !== false ? 'Aktif (Maks 3x)' : 'Nonaktif'}</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold ${p.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200'}">${p.is_active ? 'Aktif' : 'Nonaktif'}</span>
+                    </div>
+                    <div class="flex flex-wrap gap-2 pt-2 border-t text-xs">
+                        <button onclick="togglePackageFlag('${p.id}', 'show_results', ${!p.show_results})" class="px-3 py-1.5 rounded-lg border font-bold ${p.show_results ? 'bg-blue-50 text-blue-700 border-blue-200' : ''}">
+                            Nilai: ${p.show_results ? 'Tampil' : 'Sembunyi'}
+                        </button>
+                        <button onclick="togglePackageFlag('${p.id}', 'show_explanations', ${!p.show_explanations})" class="px-3 py-1.5 rounded-lg border font-bold ${p.show_explanations ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : ''}">
+                            Pembahasan: ${p.show_explanations ? 'Terbuka' : 'Terkunci'}
+                        </button>
+                        <button onclick="togglePackageFlag('${p.id}', 'strict_anti_cheat', ${!(p.strict_anti_cheat !== false)})" class="px-3 py-1.5 rounded-lg border font-bold ${p.strict_anti_cheat !== false ? 'bg-red-50 text-red-700 border-red-200' : ''}">
+                            Anti-Curang: ${p.strict_anti_cheat !== false ? 'ON' : 'OFF'}
+                        </button>
+                        <button onclick="togglePackageFlag('${p.id}', 'is_active', ${!p.is_active})" class="px-3 py-1.5 rounded-lg border font-bold">
+                            ${p.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function togglePackageFlag(id, field, val) {
+            await sb.from('exam_packages').update({ [field]: val }).eq('id', id);
+            loadAdminPackages();
+        }
+
+        async function loadAdminMonitoring() {
+            const { data } = await sb
+                .from('exam_attempts')
+                .select('*, profiles(full_name, nisn, school, class), exam_packages(package_name), exam_results(*)')
+                .order('started_at', { ascending: false });
+
+            document.getElementById('admin-monitoring-tbody').innerHTML = (data || []).map(a => {
+                const r = a.exam_results?.[0] || a.exam_results || {};
+                const vCount = a.violation_count || 0;
+                const studentName = (a.profiles?.full_name || 'Peserta').replace(/'/g, "\\'");
+                return `
+                    <tr>
+                        <td class="p-3 font-bold">${a.profiles?.full_name || '-'} <span class="block text-xs font-normal text-slate-400">${a.profiles?.nisn || ''}</span></td>
+                        <td class="p-3 text-xs">${a.profiles?.school || '-'} (${a.profiles?.class || '-'})</td>
+                        <td class="p-3 text-xs font-semibold">${a.exam_packages?.package_name || '-'}</td>
+                        <td class="p-3 text-xs"><span class="text-emerald-600 font-bold">${r.total_correct ?? 0}B</span> / <span class="text-red-600 font-bold">${r.total_wrong ?? 0}S</span> / ${r.total_unanswered ?? 0}K</td>
+                        <td class="p-3 text-xs font-bold ${vCount >= 3 ? 'text-red-600' : vCount > 0 ? 'text-amber-600' : 'text-slate-500'}">${vCount} / 3</td>
+                        <td class="p-3 font-black text-blue-700">${a.total_score}</td>
+                        <td class="p-3 text-xs font-bold">
+                            <span class="px-2 py-0.5 rounded-full ${a.status === 'completed' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                                ${a.status === 'completed' ? 'Selesai' : 'Sedang Ujian'}
+                            </span>
+                        </td>
+                        <td class="p-3 text-right space-x-1 whitespace-nowrap">
+                            ${vCount > 0 ? `
+                                <button onclick="resetStudentAttempt('${a.id}', '${studentName}', 'clear_violation')" 
+                                    class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-bold transition" 
+                                    title="Reset pelanggaran ke 0 dan izinkan lanjut mengerjakan">
+                                    Lanjutkan (0 Pelanggaran)
+                                </button>
+                            ` : ''}
+                            <button onclick="resetStudentAttempt('${a.id}', '${studentName}', 'full_reset')" 
+                                class="px-2.5 py-1 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg text-xs font-bold transition"
+                                title="Hapus sesi dan izinkan peserta mengulang dari awal">
+                                Reset Ulang
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function resetStudentAttempt(attemptId, studentName, mode) {
+            const confirmMsg = mode === 'clear_violation'
+                ? `Reset pelanggaran milik "${studentName}" menjadi 0/3 dan buka kembali ujiannya agar dapat melanjutkan tanpa kehilangan jawaban?`
+                : `PERHATIAN: Seluruh jawaban dan nilai "${studentName}" pada paket ini akan dihapus agar peserta dapat mengulang ujian dari awal. Lanjutkan?`;
+
+            if (!confirm(confirmMsg)) return;
+
+            showLoader('Memproses reset sesi ujian...');
+            const { error } = await sb.rpc('admin_reset_attempt', {
+                p_attempt_id: attemptId,
+                p_mode: mode
+            });
+            hideLoader();
+
+            if (error) {
+                alert('Gagal mereset sesi: ' + error.message);
+                return;
+            }
+
+            alert(mode === 'clear_violation'
+                ? `Pelanggaran "${studentName}" berhasil direset. Minta peserta memuat ulang (refresh) halaman ujiannya.`
+                : `Sesi ujian "${studentName}" berhasil dihapus. Peserta kini dapat memulai ujian kembali dari Dashboard Peserta.`);
+            loadAdminMonitoring();
+            loadAdminOverview();
+        }
+
+        async function exportMonitoringExcel() {
+            const { data } = await sb.from('exam_attempts').select('*, profiles(full_name, nisn, school, class), exam_packages(package_name), exam_results(*)');
+            const rows = (data || []).map(a => {
+                const r = a.exam_results?.[0] || a.exam_results || {};
+                return {
+                    Nama_Peserta: a.profiles?.full_name,
+                    NISN: a.profiles?.nisn,
+                    Sekolah: a.profiles?.school,
+                    Kelas: a.profiles?.class,
+                    Paket_Ujian: a.exam_packages?.package_name,
+                    Benar: r.total_correct ?? 0,
+                    Salah: r.total_wrong ?? 0,
+                    Kosong: r.total_unanswered ?? 0,
+                    Pelanggaran_Layar: a.violation_count ?? 0,
+                    Nilai_Akhir: a.total_score,
+                    Status: a.status
+                };
+            });
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Nilai_TKA');
+            XLSX.writeFile(wb, 'Rekap_Hasil_TryOut_TKA_Cipta_Cendikia.xlsx');
+        }
+    </script>
+</body>
+</html>
