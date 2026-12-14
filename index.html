@@ -1053,7 +1053,7 @@
         }
 
         // ==========================================
-        // MANAJEMEN BANK SOAL & EDITOR LENGKAP
+        // MANAJEMEN BANK SOAL, EDITOR & IMPOR EXCEL
         // ==========================================
         async function createNewSubjectPrompt() {
             const n = prompt('Nama Mata Pelajaran baru:'); if (!n || !n.trim()) return;
@@ -1175,7 +1175,8 @@
             const filtered = cachedQuestionsList.filter(item =>
                 !kw ||
                 (item.question_text || '').toLowerCase().includes(kw) ||
-                (item.material || '').toLowerCase().includes(kw)
+                (item.material || '').toLowerCase().includes(kw) ||
+                (item.reading_text || '').toLowerCase().includes(kw)
             );
 
             const countEl = document.getElementById('total-filtered-questions');
@@ -1197,6 +1198,7 @@
                                 <span class="text-xs font-extrabold bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded">${item.subjects?.subject_name || 'Umum'}</span>
                                 <span class="text-xs font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded">${item.question_type}</span>
                                 ${item.material ? `<span class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded">${item.material}</span>` : ''}
+                                ${item.reading_text ? `<span class="text-xs bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded">📄 Ada Bacaan</span>` : ''}
                                 ${item.image_url ? `<span class="text-xs bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded">🖼 Ada Gambar</span>` : ''}
                             </div>
                             <p class="font-semibold text-sm text-slate-900">${i + 1}. ${item.question_text}</p>
@@ -1323,24 +1325,144 @@
         });
 
         async function deleteQuestion(id) { if (!confirm('Hapus soal ini?')) return; await sb.from('question_banks').delete().eq('id', id); loadAdminQuestions(); }
+
         function downloadQuestionTemplate() {
             const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ question_type: 'PG', material: 'Bilangan', question_text: '25 x 4 = ...', opt_a: '80', opt_b: '100', opt_c: '120', opt_d: '150', correct_key: 'B', explanation: '100' }]), 'Soal');
-            XLSX.writeFile(wb, 'Template_Soal_TKA.xlsx');
-        }
-        async function importQuestionsExcel(e) {
-            const f = e.target.files[0]; if (!f) return; showLoader('Mengimpor soal...');
-            const wb = XLSX.read(await f.arrayBuffer());
-            const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
-            const sId = document.getElementById('q-subject').value;
-            for (const r of rows) {
-                const { data: q } = await sb.from('question_banks').insert({ subject_id: sId, question_type: r.question_type || 'PG', material: r.material || '', question_text: r.question_text, explanation: r.explanation || '' }).select().single();
-                if (q) {
-                    const keys = String(r.correct_key || '').split(',').map(k => k.trim().toUpperCase());
-                    await sb.from('question_options').insert(['A', 'B', 'C', 'D'].map(l => ({ question_id: q.id, option_label: l, option_text: String(r[`opt_${l.toLowerCase()}`] || ''), is_correct: keys.includes(l) })));
+            const sampleRows = [
+                {
+                    question_type: 'PG',
+                    material: 'Bilangan',
+                    difficulty: 'Mudah',
+                    reading_text: '',
+                    image_url: '',
+                    question_text: 'Hasil dari 25 x 4 adalah ...',
+                    opt_a: '80',
+                    opt_b: '100',
+                    opt_c: '120',
+                    opt_d: '150',
+                    correct_key: 'B',
+                    explanation: '25 dikali 4 sama dengan 100.'
+                },
+                {
+                    question_type: 'PGK_MCMA',
+                    material: 'Teks Fiksi',
+                    difficulty: 'Sedang',
+                    reading_text: 'Pagi itu Andi berangkat ke sekolah lebih awal karena mendapat jadwal piket kelas bersama Siti dan Budi.',
+                    image_url: 'https://contoh-domain.com/gambar-piket.png',
+                    question_text: 'Siapa saja siswa yang bertugas piket pagi itu? (Pilih lebih dari satu)',
+                    opt_a: 'Andi',
+                    opt_b: 'Rudi',
+                    opt_c: 'Siti',
+                    opt_d: 'Budi',
+                    correct_key: 'A, C, D',
+                    explanation: 'Berdasarkan bacaan, yang bertugas piket adalah Andi, Siti, dan Budi.'
+                },
+                {
+                    question_type: 'PGK_KATEGORI',
+                    material: 'Bangun Datar',
+                    difficulty: 'Sukar',
+                    reading_text: 'Perhatikan sifat-sifat bangun datar persegi berikut.',
+                    image_url: '',
+                    question_text: 'Tentukan Benar atau Salah untuk setiap pernyataan berikut!',
+                    opt_a: 'Memiliki 4 sisi yang sama panjang',
+                    opt_b: 'Memiliki 2 sudut tumpul dan 2 sudut lancip',
+                    opt_c: 'Keempat sudutnya berbentuk siku-siku (90 derajat)',
+                    opt_d: '',
+                    correct_key: 'Benar, Salah, Benar',
+                    explanation: 'Persegi memiliki 4 sisi sama panjang dan 4 sudut siku-siku.'
                 }
+            ];
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sampleRows), 'Soal');
+            XLSX.writeFile(wb, 'Template_Soal_TKA_Lengkap.xlsx');
+        }
+
+        async function importQuestionsExcel(e) {
+            const f = e.target.files[0];
+            if (!f) return;
+            showLoader('Mengimpor soal beserta bacaan & gambar...');
+
+            try {
+                const wb = XLSX.read(await f.arrayBuffer());
+                const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+                const sId = document.getElementById('q-subject').value;
+                let successCount = 0;
+
+                for (const r of rows) {
+                    if (!r.question_text || !String(r.question_text).trim()) continue;
+
+                    const qType = String(r.question_type || 'PG').trim().toUpperCase();
+                    const readingText = r.reading_text ? String(r.reading_text).trim() : null;
+                    const imageUrl = r.image_url ? String(r.image_url).trim() : null;
+
+                    const { data: q, error: qErr } = await sb.from('question_banks').insert({
+                        subject_id: sId,
+                        question_type: qType,
+                        material: r.material ? String(r.material).trim() : '',
+                        difficulty: r.difficulty ? String(r.difficulty).trim() : 'Sedang',
+                        reading_text: readingText,
+                        image_url: imageUrl,
+                        question_text: String(r.question_text).trim(),
+                        explanation: r.explanation ? String(r.explanation).trim() : ''
+                    }).select().single();
+
+                    if (qErr || !q) continue;
+
+                    const rawOptions = ['A', 'B', 'C', 'D', 'E']
+                        .map(l => ({
+                            label: l,
+                            text: r[`opt_${l.toLowerCase()}`] !== undefined ? String(r[`opt_${l.toLowerCase()}`]).trim() : ''
+                        }))
+                        .filter(o => o.text !== '');
+
+                    if (qType === 'PGK_KATEGORI') {
+                        const catKeys = String(r.correct_key || '')
+                            .split(',')
+                            .map(k => k.trim());
+
+                        const catPayload = rawOptions.map((o, idx) => {
+                            const ans = (catKeys[idx] || 'Benar').toLowerCase() === 'salah' ? 'Salah' : 'Benar';
+                            return {
+                                question_id: q.id,
+                                option_label: `P${idx + 1}`,
+                                option_text: o.text,
+                                is_correct: false,
+                                category_answer: ans
+                            };
+                        });
+
+                        if (catPayload.length > 0) {
+                            await sb.from('question_options').insert(catPayload);
+                        }
+                    } else {
+                        const keys = String(r.correct_key || '')
+                            .split(',')
+                            .map(k => k.trim().toUpperCase());
+
+                        const optPayload = rawOptions.map(o => ({
+                            question_id: q.id,
+                            option_label: o.label,
+                            option_text: o.text,
+                            is_correct: keys.includes(o.label),
+                            category_answer: null
+                        }));
+
+                        if (optPayload.length > 0) {
+                            await sb.from('question_options').insert(optPayload);
+                        }
+                    }
+
+                    successCount++;
+                }
+
+                hideLoader();
+                e.target.value = '';
+                alert(`${successCount} soal berhasil diimpor!`);
+                await loadAdminQuestions();
+            } catch (err) {
+                hideLoader();
+                e.target.value = '';
+                alert('Terjadi kesalahan saat membaca file Excel: ' + err.message);
             }
-            hideLoader(); alert(`${rows.length} soal diimpor!`); loadAdminQuestions();
         }
 
         // ==========================================
