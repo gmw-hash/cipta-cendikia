@@ -3,110 +3,112 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CETAK CIPTA CENDIKIA - Try Out TKA SD Digital</title>
+    <title>CETAK CIPTA CENDIKIA - Aplikasi Try Out TKA SD</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Plus Jakarta Sans', sans-serif; }
-        img { max-width: 100%; height: auto; object-fit: contain; }
-        @media print { body { background: #fff !important; } .no-print { display: none !important; } }
-        @media (max-width: 1023px) {
-            #cbt-number-panel.mobile-open { display: flex !important; position: fixed; right: 1rem; top: 4.5rem; z-index: 40; box-shadow: 0 20px 25px -5px rgba(0,0,0,.25); }
+        @media print { .no-print { display: none !important; } }
+        #cbt-number-panel.mobile-open {
+            display: flex !important; position: fixed; inset: 0; z-index: 50;
+            width: 100%; border-radius: 0; overflow-y: auto;
         }
     </style>
 </head>
-<body class="bg-slate-100 text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
+<body class="bg-slate-100 text-slate-800 antialiased">
 
-    <div id="global-loader" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex-col items-center justify-center text-white">
-        <div class="w-12 h-12 border-4 border-blue-400 border-t-transparent rounded-full animate-spin mb-3"></div>
-        <p id="loader-text" class="font-semibold text-sm tracking-wide">Memuat sistem...</p>
+    <!-- GLOBAL LOADER -->
+    <div id="global-loader" class="fixed inset-0 bg-slate-900/70 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white px-6 py-5 rounded-2xl shadow-xl flex items-center gap-3">
+            <div class="w-6 h-6 border-4 border-blue-700 border-t-transparent rounded-full animate-spin"></div>
+            <span id="loader-text" class="text-sm font-bold text-slate-700">Memuat data...</span>
+        </div>
     </div>
 
-    <div id="image-zoom-modal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4" onclick="this.classList.add('hidden')">
-        <img id="zoomed-image-src" src="" alt="Perbesar Gambar" class="max-w-full max-h-[90vh] rounded-lg shadow-2xl border-2 border-white">
+    <!-- IMAGE ZOOM MODAL -->
+    <div id="image-zoom-modal" onclick="this.classList.add('hidden');this.classList.remove('flex')" class="fixed inset-0 bg-black/85 z-50 hidden items-center justify-center p-4 cursor-zoom-out">
+        <img id="zoomed-image-src" src="" alt="Perbesaran" class="max-h-[90vh] max-w-[95vw] rounded-xl shadow-2xl">
     </div>
 
     <!-- VIEW 1: LOGIN -->
-    <section id="view-login" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900">
-        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
-            <div class="bg-blue-700 p-6 text-center text-white">
-                <div class="w-16 h-16 bg-white/15 rounded-2xl mx-auto flex items-center justify-center mb-3 border border-white/30 font-black text-2xl text-amber-300">CC</div>
-                <h1 class="text-xl font-extrabold tracking-tight">CETAK CIPTA CENDIKIA</h1>
-                <p class="text-xs text-blue-100 mt-1">Cerdas dan Trampil TKA Cipta Cendikia • CBT SD</p>
+    <section id="view-login" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-blue-950 via-blue-900 to-slate-900">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
+            <div class="bg-blue-800 text-white p-7 text-center">
+                <div class="w-14 h-14 bg-amber-400 text-blue-950 font-black text-xl rounded-2xl mx-auto flex items-center justify-center shadow-md mb-3">CC</div>
+                <h1 class="text-xl font-black tracking-wide">CETAK CIPTA CENDIKIA</h1>
+                <p class="text-xs text-blue-200 mt-1">Sistem Ujian Try Out TKA SD Berbasis Komputer</p>
             </div>
-            <form id="login-form" class="p-6 space-y-4">
-                <div id="login-error" class="hidden bg-red-50 border-l-4 border-red-500 text-red-700 p-3 text-xs rounded"></div>
+            <form id="login-form" class="p-7 space-y-4">
+                <div id="login-error" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs font-bold p-3 rounded-xl"></div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Username Peserta / Admin</label>
-                    <input type="text" id="login-username" required autocomplete="username" placeholder="Masukkan username atau email" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 outline-none text-sm font-medium">
+                    <label class="block text-xs font-bold text-slate-600 mb-1 uppercase">Username / Email Peserta</label>
+                    <input type="text" id="login-username" required placeholder="Masukkan username atau email" class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-blue-600">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Password</label>
+                    <label class="block text-xs font-bold text-slate-600 mb-1 uppercase">Password</label>
                     <div class="relative">
-                        <input type="password" id="login-password" required autocomplete="current-password" placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 outline-none text-sm font-medium pr-16">
-                        <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-3 text-slate-400 hover:text-slate-700 text-xs font-bold px-2 py-1">LIHAT</button>
+                        <input type="password" id="login-password" required placeholder="Masukkan password" class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm pr-16 focus:outline-none focus:border-blue-600">
+                        <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-3 text-xs font-bold text-blue-700">Lihat</button>
                     </div>
                 </div>
-                <button type="submit" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-3.5 rounded-xl shadow-lg transition">MASUK KE SISTEM UJIAN</button>
-                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-center">
-                    <p class="text-xs text-amber-800 font-medium">Akun resmi diberikan oleh Admin / Panitia Try Out.</p>
-                </div>
+                <button type="submit" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-extrabold py-3.5 rounded-xl text-sm shadow-lg transition">MASUK APLIKASI UJIAN</button>
             </form>
         </div>
     </section>
 
     <!-- VIEW 2: DASHBOARD PESERTA -->
-    <section id="view-participant-dashboard" class="hidden min-h-screen flex flex-col">
-        <header class="bg-blue-800 text-white shadow-md">
-            <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+    <section id="view-participant-dashboard" class="hidden min-h-screen bg-slate-100">
+        <header class="bg-blue-900 text-white px-4 py-4 shadow">
+            <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 bg-amber-400 text-blue-950 font-black rounded-xl flex items-center justify-center text-lg shadow">CC</div>
+                    <div class="w-10 h-10 bg-amber-400 text-blue-950 font-black rounded-xl flex items-center justify-center">CC</div>
                     <div>
-                        <h1 class="font-extrabold text-base md:text-lg leading-tight">CETAK CIPTA CENDIKIA</h1>
-                        <p class="text-xs text-blue-200">Sistem Try Out TKA Sekolah Dasar</p>
+                        <h1 class="font-extrabold text-base">CETAK CIPTA CENDIKIA</h1>
+                        <p class="text-xs text-blue-200">Portal Peserta Try Out TKA SD</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-4">
                     <div class="text-right hidden sm:block">
-                        <p id="dash-student-name" class="font-bold text-sm">Nama Peserta</p>
-                        <p id="dash-student-meta" class="text-xs text-blue-200">NISN: - | Kelas -</p>
+                        <p id="dash-student-name" class="font-bold text-sm">-</p>
+                        <p id="dash-student-meta" class="text-xs text-blue-200">-</p>
                     </div>
-                    <button onclick="logoutUser()" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-4 py-2 rounded-lg shadow">KELUAR</button>
+                    <button onclick="logoutUser()" class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-xl text-xs font-bold">Keluar</button>
                 </div>
             </div>
         </header>
-        <main class="max-w-6xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
-            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div><span class="text-xs text-slate-400 font-semibold uppercase">Nama Lengkap</span><p id="card-student-name" class="font-bold text-slate-800">-</p></div>
-                <div><span class="text-xs text-slate-400 font-semibold uppercase">NISN / Username</span><p id="card-student-nisn" class="font-bold text-slate-800">-</p></div>
-                <div><span class="text-xs text-slate-400 font-semibold uppercase">Asal Sekolah</span><p id="card-student-school" class="font-bold text-slate-800">-</p></div>
-                <div><span class="text-xs text-slate-400 font-semibold uppercase">Kelas</span><p id="card-student-class" class="font-bold text-slate-800">-</p></div>
+
+        <main class="max-w-6xl mx-auto p-4 md:p-6 space-y-6">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                <div><span class="text-xs text-slate-400 block">Nama Lengkap</span><strong id="card-student-name">-</strong></div>
+                <div><span class="text-xs text-slate-400 block">NISN / Username</span><strong id="card-student-nisn">-</strong></div>
+                <div><span class="text-xs text-slate-400 block">Asal Sekolah</span><strong id="card-student-school">-</strong></div>
+                <div><span class="text-xs text-slate-400 block">Kelas</span><strong id="card-student-class">-</strong></div>
             </div>
-            <div>
-                <h2 class="text-lg font-extrabold text-slate-800 mb-3 flex items-center gap-2"><span class="w-2 h-6 bg-blue-600 rounded-full"></span> Paket Try Out Tersedia</h2>
-                <div id="participant-packages-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+            <div class="space-y-3">
+                <h2 class="text-lg font-extrabold text-slate-800">Daftar Paket Try Out Aktif</h2>
+                <div id="participant-packages-list" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
             </div>
-            <div>
-                <h2 class="text-lg font-extrabold text-slate-800 mb-3 flex items-center gap-2"><span class="w-2 h-6 bg-emerald-600 rounded-full"></span> Riwayat Pengerjaan, Nilai & Pembahasan</h2>
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-sm">
-                        <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
-                            <tr><th class="p-3.5">Paket Ujian</th><th class="p-3.5">Waktu</th><th class="p-3.5">Status</th><th class="p-3.5">Nilai</th><th class="p-3.5 text-right">Aksi</th></tr>
+
+            <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+                <div class="p-4 border-b border-slate-200"><h2 class="font-extrabold text-base text-slate-800">Riwayat Ujian & Pembahasan</h2></div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-50 border-b text-xs uppercase text-slate-500">
+                            <tr><th class="p-3.5">Paket Ujian</th><th class="p-3.5">Waktu Mulai</th><th class="p-3.5">Status</th><th class="p-3.5">Nilai</th><th class="p-3.5 text-right">Tinjauan</th></tr>
                         </thead>
-                        <tbody id="participant-history-body" class="divide-y divide-slate-100"></tbody>
+                        <tbody id="participant-history-body" class="divide-y"></tbody>
                     </table>
                 </div>
             </div>
         </main>
     </section>
 
-    <!-- VIEW 3: PETUNJUK UJIAN -->
-    <section id="view-exam-instructions" class="hidden min-h-screen bg-slate-100 py-8 px-4">
-        <div class="max-w-3xl mx-auto bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+    <!-- VIEW 3: KONFIRMASI & PETUNJUK -->
+    <section id="view-exam-instructions" class="hidden min-h-screen bg-slate-100 flex items-center justify-center p-4">
+        <div class="max-w-2xl w-full bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
             <div class="bg-blue-800 text-white p-6">
                 <span class="bg-amber-400 text-blue-950 text-xs font-extrabold px-3 py-1 rounded-full uppercase">Konfirmasi Data & Petunjuk</span>
                 <h2 id="inst-package-name" class="text-2xl font-extrabold mt-2">Nama Paket Try Out</h2>
@@ -359,7 +361,7 @@
                 </div>
             </div>
 
-            <!-- TAB 3: BANK SOAL, TAMBAH & EDIT SOAL LENGKAP -->
+            <!-- TAB 3: BANK SOAL -->
             <div id="tab-admin-questions" class="admin-tab hidden space-y-5">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <h2 class="text-2xl font-extrabold text-slate-800">Bank Soal & Mata Pelajaran TKA</h2>
@@ -373,16 +375,13 @@
                     </div>
                 </div>
 
-                <!-- Form Tambah / Edit Soal -->
                 <form id="form-add-question" class="bg-white p-5 rounded-2xl border-2 border-slate-200 space-y-4">
                     <div class="flex items-center justify-between border-b pb-2">
                         <div class="flex items-center gap-2">
                             <span id="edit-mode-badge" class="hidden bg-amber-400 text-amber-950 text-xs font-black px-2.5 py-0.5 rounded-full uppercase">MODE EDIT</span>
                             <h3 id="question-form-title" class="font-extrabold text-base text-blue-900">Tambah Soal Baru ke Bank Soal</h3>
                         </div>
-                        <button type="button" id="btn-cancel-edit-question" onclick="cancelEditQuestion()" class="hidden px-3 py-1 bg-slate-200 hover:bg-slate-300 rounded-lg text-xs font-bold text-slate-700">
-                            Batal Edit ✕
-                        </button>
+                        <button type="button" id="btn-cancel-edit-question" onclick="cancelEditQuestion()" class="hidden px-3 py-1 bg-slate-200 hover:bg-slate-300 rounded-lg text-xs font-bold text-slate-700">Batal Edit ✕</button>
                     </div>
 
                     <input type="hidden" id="editing-question-id" value="">
@@ -453,16 +452,11 @@
                     </div>
 
                     <div class="flex items-center gap-3">
-                        <button type="submit" id="btn-submit-question" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm shadow">
-                            Simpan Soal ke Bank Soal
-                        </button>
-                        <button type="button" id="btn-cancel-edit-question-bottom" onclick="cancelEditQuestion()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-sm">
-                            Batal
-                        </button>
+                        <button type="submit" id="btn-submit-question" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm shadow">Simpan Soal ke Bank Soal</button>
+                        <button type="button" id="btn-cancel-edit-question-bottom" onclick="cancelEditQuestion()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-sm">Batal</button>
                     </div>
                 </form>
 
-                <!-- Filter & Pencarian Daftar Soal Hasil Impor -->
                 <div class="bg-white p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3">
                     <span class="font-bold text-sm text-slate-700">Daftar Soal Tersimpan & Hasil Impor (<span id="total-filtered-questions">0</span> Soal)</span>
                     <div class="flex flex-wrap items-center gap-2">
@@ -533,8 +527,7 @@
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR3cmp6dXJtc3Zkd3JlcGlyY2VkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MjEyMzAsImV4cCI6MjExMjQ5NzIzMH0.pJX_tvpmKN684Hp8uJ3IgIh0rtbQN7unFA20St7JNs4';
         const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        let currentUser = null, currentProfile = null;
-        let activePackage = null, activeAttempt = null;
+        let currentUser = null, currentProfile = null, activePackage = null, activeAttempt = null;
         let allExamQuestions = [], examQuestions = [], selectedSubjectFilter = 'ALL';
         let participantAnswers = {}, currentQuestionIdx = 0, timerInterval = null, cbtFontSize = 16;
         let violationCount = 0, isExamRunning = false, lastViolationTimestamp = 0;
@@ -588,23 +581,17 @@
             hideLoader();
             if (error || !profile || !profile.is_active) {
                 await sb.auth.signOut();
-                alert('Profil akun belum terdaftar di tabel profiles atau berstatus nonaktif. Detail: ' + (error?.message || 'is_active=false'));
+                alert('Profil akun belum terdaftar di tabel profiles atau berstatus nonaktif.');
                 showView('view-login');
                 return;
             }
             currentProfile = profile;
-            if (profile.role === 'admin') {
-                showView('view-admin-dashboard');
-                loadAdminOverview();
-            } else {
-                showView('view-participant-dashboard');
-                loadParticipantDashboard();
-            }
+            if (profile.role === 'admin') { showView('view-admin-dashboard'); loadAdminOverview(); }
+            else { showView('view-participant-dashboard'); loadParticipantDashboard(); }
         }
 
         async function logoutUser() {
-            isExamRunning = false;
-            clearInterval(timerInterval);
+            isExamRunning = false; clearInterval(timerInterval);
             await sb.auth.signOut();
             currentUser = null; currentProfile = null;
             showView('view-login');
@@ -676,8 +663,7 @@
                 if (pkg) { await resumeExamSession(pkg, ongoing); return; }
             }
 
-            const pkgContainer = document.getElementById('participant-packages-list');
-            pkgContainer.innerHTML = (packages || []).map(pkg => {
+            document.getElementById('participant-packages-list').innerHTML = (packages || []).map(pkg => {
                 const done = (attempts || []).filter(a => a.exam_id === pkg.id && a.status === 'completed').length >= (pkg.max_attempts || 1);
                 return `
                     <div class="bg-white rounded-2xl p-5 border border-slate-200 flex flex-col justify-between gap-4">
@@ -694,7 +680,7 @@
             }).join('');
 
             document.getElementById('participant-history-body').innerHTML = (attempts || []).filter(a => a.status === 'completed').map(att => {
-                const res = att.exam_results?.[0] || att.exam_results;
+                const res = Array.isArray(att.exam_results) ? att.exam_results[0] : att.exam_results;
                 const show = att.exam_packages?.show_results !== false;
                 return `
                     <tr>
@@ -702,7 +688,7 @@
                         <td class="p-3.5 text-xs text-slate-500">${new Date(att.started_at).toLocaleString('id-ID')}</td>
                         <td class="p-3.5"><span class="bg-emerald-100 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded-full">Selesai</span></td>
                         <td class="p-3.5 font-black text-blue-700">${show ? (res?.final_score ?? att.total_score) : 'Menunggu Rilis'}</td>
-                        <td class="p-3.5 text-right">${show ? `<button onclick="openResultPage('${att.id}')" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-3.5 py-1.5 rounded-lg shadow-2xs">Lihat Hasil & Pembahasan</button>` : '-'}</td>
+                        <td class="p-3.5 text-right">${show ? `<button onclick="openResultPage('${att.id}')" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-3.5 py-1.5 rounded-lg">Lihat Hasil & Pembahasan</button>` : '-'}</td>
                     </tr>`;
             }).join('');
             hideLoader();
@@ -741,9 +727,21 @@
             if (pkg.randomize_questions) allExamQuestions.sort(() => Math.random() - 0.5);
             examQuestions = [...allExamQuestions];
 
+            const qTypeMap = {};
+            allExamQuestions.forEach(q => { qTypeMap[q.question_id] = q.question_type; });
+
             const { data: savedAns } = await sb.from('participant_answers').select('*').eq('attempt_id', attempt.id);
             participantAnswers = {};
-            (savedAns || []).forEach(item => { participantAnswers[item.question_id] = { selected: item.selected_answers || [], flagged: item.is_flagged || false }; });
+            (savedAns || []).forEach(item => {
+                const qType = qTypeMap[item.question_id];
+                let normSel = item.selected_answers;
+                if (qType === 'PGK_KATEGORI') {
+                    normSel = (normSel && typeof normSel === 'object' && !Array.isArray(normSel)) ? normSel : {};
+                } else {
+                    normSel = Array.isArray(normSel) ? normSel : [];
+                }
+                participantAnswers[item.question_id] = { selected: normSel, flagged: item.is_flagged || false };
+            });
 
             document.getElementById('cbt-exam-title').textContent = pkg.package_name;
             document.getElementById('cbt-student-info').textContent = `${currentProfile.full_name} (${currentProfile.nisn || currentProfile.username})`;
@@ -816,33 +814,40 @@
             document.getElementById('cbt-question-text').textContent = q.question_text;
             const optBox = document.getElementById('cbt-options-container');
             optBox.innerHTML = '';
-            const ans = participantAnswers[q.question_id]?.selected || [];
+            const ans = participantAnswers[q.question_id]?.selected;
 
             if (q.question_type === 'PG') {
+                const chosenId = Array.isArray(ans) ? ans[0] : null;
                 q.options.forEach(o => {
-                    const chk = ans[0] === o.id;
+                    const chk = chosenId === o.id;
                     optBox.innerHTML += `
-                        <label onclick="selectSingleOption('${q.question_id}','${o.id}')" class="flex items-start gap-3 p-3.5 rounded-xl border-2 cursor-pointer ${chk ? 'border-blue-600 bg-blue-50' : 'border-slate-200 hover:bg-slate-50'}">
+                        <div onclick="selectSingleOption('${q.question_id}','${o.id}')" role="radio" aria-checked="${chk}" tabindex="0"
+                            class="flex items-start gap-3 p-3.5 rounded-xl border-2 cursor-pointer transition select-none ${chk ? 'border-blue-600 bg-blue-50' : 'border-slate-200 hover:bg-slate-50'}">
                             <span class="w-8 h-8 rounded-full flex items-center justify-center font-extrabold text-sm shrink-0 ${chk ? 'bg-blue-700 text-white' : 'bg-slate-200 text-slate-700'}">${o.option_label}</span>
                             <div class="flex-1 pt-1"><p>${o.option_text}</p>${o.image_url ? `<img src="${o.image_url}" onclick="event.stopPropagation();zoomImage(this.src)" class="mt-2 max-h-36 rounded-lg border">` : ''}</div>
-                        </label>`;
+                        </div>`;
                 });
             } else if (q.question_type === 'PGK_MCMA') {
+                const chosenList = Array.isArray(ans) ? ans : [];
                 q.options.forEach(o => {
-                    const chk = Array.isArray(ans) && ans.includes(o.id);
+                    const chk = chosenList.includes(o.id);
                     optBox.innerHTML += `
-                        <label onclick="toggleMultiOption('${q.question_id}','${o.id}')" class="flex items-start gap-3 p-3.5 rounded-xl border-2 cursor-pointer ${chk ? 'border-blue-600 bg-blue-50' : 'border-slate-200 hover:bg-slate-50'}">
-                            <input type="checkbox" ${chk ? 'checked' : ''} class="w-5 h-5 mt-1 accent-blue-700 pointer-events-none">
-                            <div class="flex-1"><p>${o.option_text}</p></div>
-                        </label>`;
+                        <div onclick="toggleMultiOption('${q.question_id}','${o.id}')" role="checkbox" aria-checked="${chk}" tabindex="0"
+                            class="flex items-start gap-3 p-3.5 rounded-xl border-2 cursor-pointer transition select-none ${chk ? 'border-blue-600 bg-blue-50' : 'border-slate-200 hover:bg-slate-50'}">
+                            <span class="w-6 h-6 mt-0.5 rounded-md flex items-center justify-center border-2 shrink-0 font-black text-xs ${chk ? 'bg-blue-700 border-blue-700 text-white' : 'bg-white border-slate-400 text-transparent'}">✓</span>
+                            <div class="flex-1">
+                                <p class="font-medium text-slate-900"><strong class="mr-1.5">${o.option_label}.</strong>${o.option_text}</p>
+                                ${o.image_url ? `<img src="${o.image_url}" onclick="event.stopPropagation();zoomImage(this.src)" class="mt-2 max-h-36 rounded-lg border">` : ''}
+                            </div>
+                        </div>`;
                 });
             } else if (q.question_type === 'PGK_KATEGORI') {
-                const map = (typeof ans === 'object' && !Array.isArray(ans)) ? ans : {};
+                const map = (ans && typeof ans === 'object' && !Array.isArray(ans)) ? ans : {};
                 const rows = q.options.map(o => `
                     <tr class="border-b">
                         <td class="p-3">${o.option_text}</td>
-                        <td class="p-3 text-center"><input type="radio" name="cat_${o.id}" ${map[o.id] === 'Benar' ? 'checked' : ''} onchange="setCategoryOption('${q.question_id}','${o.id}','Benar')" class="w-5 h-5 accent-blue-700"></td>
-                        <td class="p-3 text-center"><input type="radio" name="cat_${o.id}" ${map[o.id] === 'Salah' ? 'checked' : ''} onchange="setCategoryOption('${q.question_id}','${o.id}','Salah')" class="w-5 h-5 accent-blue-700"></td>
+                        <td class="p-3 text-center"><input type="radio" name="cat_${o.id}" ${map[o.id] === 'Benar' ? 'checked' : ''} onchange="setCategoryOption('${q.question_id}','${o.id}','Benar')" class="w-5 h-5 accent-blue-700 cursor-pointer"></td>
+                        <td class="p-3 text-center"><input type="radio" name="cat_${o.id}" ${map[o.id] === 'Salah' ? 'checked' : ''} onchange="setCategoryOption('${q.question_id}','${o.id}','Salah')" class="w-5 h-5 accent-blue-700 cursor-pointer"></td>
                     </tr>`).join('');
                 optBox.innerHTML = `<table class="w-full border rounded-xl overflow-hidden text-sm"><thead class="bg-slate-100 font-bold"><tr><th class="p-3 text-left">Pernyataan</th><th class="p-3 text-center w-24">Benar</th><th class="p-3 text-center w-24">Salah</th></tr></thead><tbody>${rows}</tbody></table>`;
             }
@@ -866,28 +871,37 @@
         }
         async function setCategoryOption(qId, oId, val) {
             const p = participantAnswers[qId] || { selected: {}, flagged: false };
-            const obj = (typeof p.selected === 'object' && !Array.isArray(p.selected)) ? { ...p.selected } : {};
+            const obj = (p.selected && typeof p.selected === 'object' && !Array.isArray(p.selected)) ? { ...p.selected } : {};
             obj[oId] = val;
             participantAnswers[qId] = { selected: obj, flagged: p.flagged };
             renderNumberGrid(); await autoSaveAnswer(qId);
         }
         async function toggleFlagQuestion() {
             const q = examQuestions[currentQuestionIdx];
-            const p = participantAnswers[q.question_id] || { selected: [], flagged: false };
-            participantAnswers[q.question_id] = { selected: p.selected, flagged: !p.flagged };
+            const defaultSel = q.question_type === 'PGK_KATEGORI' ? {} : [];
+            const p = participantAnswers[q.question_id] || { selected: defaultSel, flagged: false };
+            const safeSel = q.question_type === 'PGK_KATEGORI'
+                ? ((p.selected && typeof p.selected === 'object' && !Array.isArray(p.selected)) ? p.selected : {})
+                : (Array.isArray(p.selected) ? p.selected : []);
+            participantAnswers[q.question_id] = { selected: safeSel, flagged: !p.flagged };
             renderQuestion(currentQuestionIdx); await autoSaveAnswer(q.question_id);
         }
         async function autoSaveAnswer(qId) {
             const ind = document.getElementById('cbt-save-indicator');
             ind.textContent = '↻ Menyimpan...'; ind.className = 'text-xs font-semibold text-amber-600';
-            const st = participantAnswers[qId] || { selected: [], flagged: false };
-            await sb.from('participant_answers').upsert({ attempt_id: activeAttempt.id, question_id: qId, selected_answers: st.selected, is_flagged: st.flagged, answered_at: new Date().toISOString() }, { onConflict: 'attempt_id,question_id' });
+            const qObj = allExamQuestions.find(x => x.question_id === qId);
+            const fallback = qObj?.question_type === 'PGK_KATEGORI' ? {} : [];
+            const st = participantAnswers[qId] || { selected: fallback, flagged: false };
+            await sb.from('participant_answers').upsert({
+                attempt_id: activeAttempt.id, question_id: qId,
+                selected_answers: st.selected ?? fallback, is_flagged: st.flagged, answered_at: new Date().toISOString()
+            }, { onConflict: 'attempt_id,question_id' });
             ind.textContent = '● Tersimpan otomatis'; ind.className = 'text-xs font-semibold text-emerald-600';
         }
         function renderNumberGrid() {
             document.getElementById('cbt-number-grid').innerHTML = examQuestions.map((q, idx) => {
                 const a = participantAnswers[q.question_id];
-                const has = a && ((Array.isArray(a.selected) && a.selected.length > 0) || (!Array.isArray(a.selected) && typeof a.selected === 'object' && Object.keys(a.selected).length > 0));
+                const has = a && ((Array.isArray(a.selected) && a.selected.length > 0) || (!Array.isArray(a.selected) && typeof a.selected === 'object' && Object.keys(a.selected || {}).length > 0));
                 const flg = a?.flagged;
                 let cls = 'bg-slate-200 text-slate-700 border-slate-400';
                 if (has && flg) cls = 'bg-indigo-600 text-white ring-2 ring-amber-400 border-indigo-700';
@@ -930,100 +944,111 @@
             else { alert('Ujian selesai! Nilai akan diumumkan Admin.'); showView('view-participant-dashboard'); loadParticipantDashboard(); }
         }
 
-        // ==========================================
         // HASIL DETAIL BENAR/SALAH & PEMBAHASAN
-        // ==========================================
         async function openResultPage(attemptId) {
-            showLoader('Memuat hasil dan pembahasan soal...');
-            const { data: att } = await sb
-                .from('exam_attempts')
-                .select('*, profiles(full_name, nisn, school), exam_packages(package_name, show_results, show_explanations), exam_results(*)')
-                .eq('id', attemptId)
-                .single();
+            showLoader('Memuat rincian jawaban & pembahasan soal...');
+            try {
+                const { data: att, error: attErr } = await sb
+                    .from('exam_attempts')
+                    .select('*, profiles(full_name, nisn, school), exam_packages(package_name, show_results, show_explanations), exam_results(*)')
+                    .eq('id', attemptId).single();
 
-            const res = att.exam_results?.[0] || att.exam_results;
-            document.getElementById('res-final-score').textContent = res?.final_score ?? att.total_score ?? 0;
-            document.getElementById('res-name').textContent = att.profiles?.full_name || '-';
-            document.getElementById('res-school').textContent = `${att.profiles?.nisn || '-'} / ${att.profiles?.school || '-'}`;
-            document.getElementById('res-package').textContent = att.exam_packages?.package_name || '-';
-            document.getElementById('res-duration').textContent = `${Math.ceil((att.duration_seconds || 0) / 60)} Menit`;
-            document.getElementById('res-correct').textContent = res?.total_correct ?? 0;
-            document.getElementById('res-wrong').textContent = res?.total_wrong ?? 0;
-            document.getElementById('res-unanswered').textContent = res?.total_unanswered ?? 0;
-
-            const expWrap = document.getElementById('res-explanations-wrapper');
-            const allowReview = att.exam_packages?.show_explanations !== false || currentProfile?.role === 'admin';
-
-            if (allowReview) {
-                expWrap.classList.remove('hidden');
-                const { data: reviews, error: revErr } = await sb.rpc('get_attempt_review', { p_attempt_id: attemptId });
-
-                if (revErr) {
-                    document.getElementById('res-explanations-list').innerHTML =
-                        `<div class="p-4 bg-red-50 text-red-700 rounded-xl text-xs font-bold">Gagal memuat pembahasan: ${revErr.message}</div>`;
-                } else {
-                    cachedReviewItems = (reviews || []).map(item => {
-                        const opts = item.options || [];
-                        const sel = item.selected_answers;
-                        let isUnanswered = true;
-                        let isRight = Boolean(item.is_correct);
-
-                        if (item.question_type === 'PG') {
-                            const chosenId = Array.isArray(sel) ? sel[0] : null;
-                            isUnanswered = !chosenId;
-                            const correctOpt = opts.find(o => o.is_correct);
-                            if (correctOpt) isRight = chosenId === correctOpt.id;
-                        } else if (item.question_type === 'PGK_MCMA') {
-                            const chosenArr = Array.isArray(sel) ? sel : [];
-                            isUnanswered = chosenArr.length === 0;
-                            const correctIds = opts.filter(o => o.is_correct).map(o => o.id).sort();
-                            const sortedChosen = [...chosenArr].sort();
-                            if (correctIds.length > 0) {
-                                isRight = JSON.stringify(correctIds) === JSON.stringify(sortedChosen);
-                            }
-                        } else if (item.question_type === 'PGK_KATEGORI') {
-                            const chosenMap = (sel && typeof sel === 'object' && !Array.isArray(sel)) ? sel : {};
-                            isUnanswered = Object.keys(chosenMap).length === 0;
-                            if (opts.length > 0) {
-                                isRight = opts.every(o => chosenMap[o.id] === o.category_answer);
-                            }
-                        }
-
-                        const status = isUnanswered ? 'UNANSWERED' : (isRight ? 'CORRECT' : 'WRONG');
-                        return { ...item, computedStatus: status };
-                    });
-
-                    // Reset tombol filter ke 'Semua Soal'
-                    const firstFilterBtn = document.querySelector('#review-filter-buttons .rev-filter-btn');
-                    filterReviewItems('ALL', firstFilterBtn);
+                if (attErr || !att) {
+                    hideLoader(); alert('Gagal memuat data hasil ujian: ' + (attErr?.message || 'Data tidak ditemukan')); return;
                 }
-            } else {
-                expWrap.classList.add('hidden');
-            }
 
-            hideLoader();
-            showView('view-exam-result');
+                const res = Array.isArray(att.exam_results) ? att.exam_results[0] : att.exam_results;
+                document.getElementById('res-final-score').textContent = res?.final_score ?? att.total_score ?? 0;
+                document.getElementById('res-name').textContent = att.profiles?.full_name || '-';
+                document.getElementById('res-school').textContent = `${att.profiles?.nisn || '-'} / ${att.profiles?.school || '-'}`;
+                document.getElementById('res-package').textContent = att.exam_packages?.package_name || '-';
+                document.getElementById('res-duration').textContent = `${Math.ceil((att.duration_seconds || 0) / 60)} Menit`;
+                document.getElementById('res-correct').textContent = res?.total_correct ?? 0;
+                document.getElementById('res-wrong').textContent = res?.total_wrong ?? 0;
+                document.getElementById('res-unanswered').textContent = res?.total_unanswered ?? 0;
+
+                document.getElementById('res-explanations-wrapper').classList.remove('hidden');
+
+                const [eqRes, ansRes] = await Promise.all([
+                    sb.from('exam_questions')
+                        .select('question_order, question_id, question_banks(id, question_type, reading_text, question_text, image_url, explanation, subjects(subject_name), question_options(id, option_label, option_text, is_correct, category_answer, image_url))')
+                        .eq('exam_id', att.exam_id).order('question_order', { ascending: true }),
+                    sb.from('participant_answers')
+                        .select('question_id, selected_answers, is_correct').eq('attempt_id', attemptId)
+                ]);
+
+                if (eqRes.error) {
+                    document.getElementById('res-explanations-list').innerHTML = `<div class="p-4 bg-red-50 text-red-700 rounded-xl text-xs font-bold">Gagal memuat soal: ${eqRes.error.message}</div>`;
+                    hideLoader(); showView('view-exam-result'); return;
+                }
+
+                const answerMap = {};
+                (ansRes.data || []).forEach(a => { answerMap[a.question_id] = a; });
+                let calcCorrect = 0, calcWrong = 0, calcUnanswered = 0;
+
+                cachedReviewItems = (eqRes.data || []).filter(row => row.question_banks).map(row => {
+                    const qb = row.question_banks;
+                    const opts = (qb.question_options || []).sort((a, b) => String(a.option_label).localeCompare(String(b.option_label)));
+                    const userRow = answerMap[qb.id];
+                    const sel = userRow ? userRow.selected_answers : [];
+                    let isUnanswered = true, isRight = false;
+
+                    if (qb.question_type === 'PG') {
+                        const chosenId = Array.isArray(sel) ? sel[0] : null;
+                        isUnanswered = !chosenId;
+                        const correctOpt = opts.find(o => o.is_correct);
+                        isRight = Boolean(correctOpt && chosenId === correctOpt.id);
+                    } else if (qb.question_type === 'PGK_MCMA') {
+                        const chosenArr = Array.isArray(sel) ? sel : [];
+                        isUnanswered = chosenArr.length === 0;
+                        const correctIds = opts.filter(o => o.is_correct).map(o => o.id).sort();
+                        isRight = correctIds.length > 0 && JSON.stringify(correctIds) === JSON.stringify([...chosenArr].sort());
+                    } else if (qb.question_type === 'PGK_KATEGORI') {
+                        const chosenMap = (sel && typeof sel === 'object' && !Array.isArray(sel)) ? sel : {};
+                        isUnanswered = Object.keys(chosenMap).length === 0;
+                        isRight = opts.length > 0 && opts.every(o => chosenMap[o.id] === o.category_answer);
+                    }
+
+                    if (isUnanswered) calcUnanswered++;
+                    else if (isRight) calcCorrect++;
+                    else calcWrong++;
+
+                    return {
+                        question_id: qb.id, question_order: row.question_order,
+                        subject_name: qb.subjects?.subject_name || 'Umum', question_type: qb.question_type,
+                        reading_text: qb.reading_text, question_text: qb.question_text,
+                        image_url: qb.image_url, explanation: qb.explanation,
+                        selected_answers: sel, options: opts,
+                        computedStatus: isUnanswered ? 'UNANSWERED' : (isRight ? 'CORRECT' : 'WRONG')
+                    };
+                });
+
+                if (!res) {
+                    document.getElementById('res-correct').textContent = calcCorrect;
+                    document.getElementById('res-wrong').textContent = calcWrong;
+                    document.getElementById('res-unanswered').textContent = calcUnanswered;
+                }
+
+                filterReviewItems('ALL', document.querySelector('#review-filter-buttons .rev-filter-btn'));
+            } catch (err) {
+                alert('Terjadi kesalahan saat memuat pembahasan: ' + err.message);
+            }
+            hideLoader(); showView('view-exam-result');
         }
 
         function filterReviewItems(filterMode, btn) {
             document.querySelectorAll('.rev-filter-btn').forEach(b => {
                 b.className = 'rev-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200';
             });
-            if (btn) {
-                btn.className = 'rev-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-700 text-white';
-            }
+            if (btn) btn.className = 'rev-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-700 text-white';
             renderReviewItemsList(filterMode);
         }
 
         function renderReviewItemsList(filterMode = 'ALL') {
             const expList = document.getElementById('res-explanations-list');
             const itemsToShow = cachedReviewItems
-                .map((item, originalIdx) => ({ ...item, originalNumber: originalIdx + 1 }))
-                .filter(item => {
-                    if (filterMode === 'CORRECT') return item.computedStatus === 'CORRECT';
-                    if (filterMode === 'WRONG') return item.computedStatus === 'WRONG' || item.computedStatus === 'UNANSWERED';
-                    return true;
-                });
+                .map((item, idx) => ({ ...item, originalNumber: idx + 1 }))
+                .filter(item => filterMode === 'CORRECT' ? item.computedStatus === 'CORRECT' : (filterMode === 'WRONG' ? item.computedStatus !== 'CORRECT' : true));
 
             if (itemsToShow.length === 0) {
                 expList.innerHTML = `<div class="p-6 text-center text-sm text-slate-500 bg-slate-50 rounded-xl border">Tidak ada soal pada kategori filter ini.</div>`;
@@ -1037,90 +1062,51 @@
                         ? `<span class="text-xs font-extrabold px-3 py-1 rounded-full bg-slate-200 text-slate-700 border border-slate-300">− TIDAK DIJAWAB (KOSONG)</span>`
                         : `<span class="text-xs font-extrabold px-3 py-1 rounded-full bg-red-100 text-red-800 border border-red-300">✕ JAWABAN SALAH</span>`;
 
-                const cardBorder = item.computedStatus === 'CORRECT'
-                    ? 'border-emerald-200 bg-white'
-                    : item.computedStatus === 'UNANSWERED'
-                        ? 'border-slate-300 bg-slate-50/40'
-                        : 'border-red-200 bg-red-50/15';
-
+                const cardBorder = item.computedStatus === 'CORRECT' ? 'border-emerald-200 bg-white' : (item.computedStatus === 'UNANSWERED' ? 'border-slate-300 bg-slate-50/40' : 'border-red-200 bg-red-50/15');
                 let optionsHtml = '';
                 const opts = item.options || [];
 
                 if (item.question_type === 'PGK_KATEGORI') {
-                    const chosenMap = (item.selected_answers && typeof item.selected_answers === 'object' && !Array.isArray(item.selected_answers))
-                        ? item.selected_answers : {};
+                    const chosenMap = (item.selected_answers && typeof item.selected_answers === 'object' && !Array.isArray(item.selected_answers)) ? item.selected_answers : {};
                     const rows = opts.map(o => {
                         const userAns = chosenMap[o.id] || 'Kosong';
                         const isRowOk = userAns === o.category_answer;
-                        return `
-                            <tr class="border-b last:border-b-0 ${isRowOk ? 'bg-emerald-50/50' : 'bg-red-50/60'}">
-                                <td class="p-2.5 text-xs">${o.option_text}</td>
-                                <td class="p-2.5 text-center text-xs font-bold ${isRowOk ? 'text-emerald-700' : 'text-red-700'}">${userAns} ${isRowOk ? '✓' : '✕'}</td>
-                                <td class="p-2.5 text-center text-xs font-extrabold text-blue-800">${o.category_answer}</td>
-                            </tr>`;
+                        return `<tr class="border-b last:border-b-0 ${isRowOk ? 'bg-emerald-50/50' : 'bg-red-50/60'}">
+                            <td class="p-2.5 text-xs">${o.option_text}</td>
+                            <td class="p-2.5 text-center text-xs font-bold ${isRowOk ? 'text-emerald-700' : 'text-red-700'}">${userAns} ${isRowOk ? '✓' : '✕'}</td>
+                            <td class="p-2.5 text-center text-xs font-extrabold text-blue-800">${o.category_answer}</td>
+                        </tr>`;
                     }).join('');
-                    optionsHtml = `
-                        <table class="w-full border border-slate-200 rounded-xl overflow-hidden text-xs">
-                            <thead class="bg-slate-100 font-bold text-slate-700">
-                                <tr><th class="p-2.5 text-left">Pernyataan</th><th class="p-2.5 text-center w-28">Jawabanmu</th><th class="p-2.5 text-center w-28">Kunci</th></tr>
-                            </thead>
-                            <tbody>${rows}</tbody>
-                        </table>`;
+                    optionsHtml = `<table class="w-full border border-slate-200 rounded-xl overflow-hidden text-xs"><thead class="bg-slate-100 font-bold text-slate-700"><tr><th class="p-2.5 text-left">Pernyataan</th><th class="p-2.5 text-center w-28">Jawabanmu</th><th class="p-2.5 text-center w-28">Kunci</th></tr></thead><tbody>${rows}</tbody></table>`;
                 } else {
                     const chosenArr = Array.isArray(item.selected_answers) ? item.selected_answers : [];
                     const userLabels = opts.filter(o => chosenArr.includes(o.id)).map(o => o.option_label);
                     const keyLabels = opts.filter(o => o.is_correct).map(o => o.option_label);
-
                     const listItems = opts.map(o => {
-                        const isChosen = chosenArr.includes(o.id);
-                        const isKey = Boolean(o.is_correct);
-                        let rowStyle = 'border-slate-200 bg-white text-slate-700';
-                        let badges = '';
-
-                        if (isKey && isChosen) {
-                            rowStyle = 'border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold';
-                            badges = `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-emerald-600 text-white">Jawabanmu (Benar) ✓</span>`;
-                        } else if (isKey && !isChosen) {
-                            rowStyle = 'border-emerald-400 bg-emerald-50/60 text-emerald-900 font-semibold';
-                            badges = `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300">Kunci Jawaban</span>`;
-                        } else if (!isKey && isChosen) {
-                            rowStyle = 'border-red-400 bg-red-50 text-red-900 font-semibold';
-                            badges = `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-red-600 text-white">Jawabanmu (Salah) ✕</span>`;
-                        }
-
-                        return `
-                            <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg border text-xs ${rowStyle}">
-                                <span><strong>${o.option_label}.</strong> ${o.option_text}</span>
-                                <div class="flex gap-1">${badges}</div>
-                            </div>`;
+                        const isChosen = chosenArr.includes(o.id), isKey = Boolean(o.is_correct);
+                        let rowStyle = 'border-slate-200 bg-white text-slate-700', badges = '';
+                        if (isKey && isChosen) { rowStyle = 'border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold'; badges = `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-emerald-600 text-white">Jawabanmu (Benar) ✓</span>`; }
+                        else if (isKey) { rowStyle = 'border-emerald-400 bg-emerald-50/60 text-emerald-900 font-semibold'; badges = `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300">Kunci Jawaban</span>`; }
+                        else if (isChosen) { rowStyle = 'border-red-400 bg-red-50 text-red-900 font-semibold'; badges = `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-red-600 text-white">Jawabanmu (Salah) ✕</span>`; }
+                        return `<div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg border text-xs ${rowStyle}"><span><strong>${o.option_label}.</strong> ${o.option_text}</span><div class="flex gap-1">${badges}</div></div>`;
                     }).join('');
-
-                    optionsHtml = `
-                        <div class="space-y-1.5">${listItems}</div>
-                        <div class="flex flex-wrap gap-4 text-xs pt-1">
-                            <span>Jawabanmu: <strong class="${item.computedStatus === 'CORRECT' ? 'text-emerald-700' : 'text-red-700'}">${userLabels.length ? userLabels.join(', ') : 'Tidak Dijawab'}</strong></span>
-                            <span>Kunci Jawaban: <strong class="text-emerald-700">${keyLabels.join(', ') || '-'}</strong></span>
-                        </div>`;
+                    optionsHtml = `<div class="space-y-1.5">${listItems}</div><div class="flex flex-wrap gap-4 text-xs pt-1"><span>Jawabanmu: <strong class="${item.computedStatus === 'CORRECT' ? 'text-emerald-700' : 'text-red-700'}">${userLabels.length ? userLabels.join(', ') : 'Tidak Dijawab'}</strong></span><span>Kunci Jawaban: <strong class="text-emerald-700">${keyLabels.join(', ') || '-'}</strong></span></div>`;
                 }
 
-                return `
-                    <div class="border-2 ${cardBorder} rounded-2xl p-5 space-y-3 shadow-2xs">
-                        <div class="flex flex-wrap justify-between items-center gap-2 pb-2 border-b border-slate-200">
-                            <div class="flex items-center gap-2">
-                                <span class="font-extrabold text-sm text-blue-900 bg-blue-50 px-3 py-1 rounded-lg">Soal Nomor ${item.originalNumber}</span>
-                                <span class="text-xs font-bold text-slate-500">${item.subject_name || ''}</span>
-                            </div>
-                            ${statusBadge}
-                        </div>
-                        ${item.reading_text ? `<div class="bg-amber-50/70 border-l-4 border-amber-400 p-3 rounded-r-lg text-xs text-slate-700 whitespace-pre-line leading-relaxed">${item.reading_text}</div>` : ''}
-                        ${item.image_url ? `<img src="${item.image_url}" crossorigin="anonymous" class="max-h-52 rounded-xl border my-2">` : ''}
-                        <p class="text-sm font-semibold text-slate-900 whitespace-pre-line leading-relaxed">${item.question_text}</p>
-                        ${optionsHtml}
-                        <div class="bg-blue-50/90 border border-blue-200 p-3.5 rounded-xl text-xs text-slate-800 leading-relaxed">
-                            <strong class="text-blue-900 block mb-1 uppercase tracking-wide">💡 Pembahasan & Analisis Soal:</strong>
-                            <span class="whitespace-pre-line">${item.explanation || 'Belum ada pembahasan tertulis untuk soal ini.'}</span>
-                        </div>
-                    </div>`;
+                return `<div class="border-2 ${cardBorder} rounded-2xl p-5 space-y-3">
+                    <div class="flex flex-wrap justify-between items-center gap-2 pb-2 border-b border-slate-200">
+                        <div class="flex items-center gap-2"><span class="font-extrabold text-sm text-blue-900 bg-blue-50 px-3 py-1 rounded-lg">Soal Nomor ${item.originalNumber}</span><span class="text-xs font-bold text-slate-500">${item.subject_name || ''}</span></div>
+                        ${statusBadge}
+                    </div>
+                    ${item.reading_text ? `<div class="bg-amber-50/70 border-l-4 border-amber-400 p-3 rounded-r-lg text-xs text-slate-700 whitespace-pre-line leading-relaxed">${item.reading_text}</div>` : ''}
+                    ${item.image_url ? `<img src="${item.image_url}" crossorigin="anonymous" class="max-h-52 rounded-xl border my-2">` : ''}
+                    <p class="text-sm font-semibold text-slate-900 whitespace-pre-line leading-relaxed">${item.question_text}</p>
+                    ${optionsHtml}
+                    <div class="bg-blue-50/90 border border-blue-200 p-3.5 rounded-xl text-xs text-slate-800 leading-relaxed">
+                        <strong class="text-blue-900 block mb-1 uppercase">💡 Pembahasan & Analisis Soal:</strong>
+                        <span class="whitespace-pre-line">${item.explanation || 'Belum ada pembahasan tertulis untuk soal ini.'}</span>
+                    </div>
+                </div>`;
             }).join('');
         }
 
@@ -1221,31 +1207,22 @@
             const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data || []), 'Peserta'); XLSX.writeFile(wb, 'Daftar_Peserta_TKA.xlsx');
         }
 
-        // ==========================================
-        // MANAJEMEN BANK SOAL, EDITOR & IMPOR EXCEL
-        // ==========================================
+        // MANAJEMEN BANK SOAL
         async function createNewSubjectPrompt() {
             const n = prompt('Nama Mata Pelajaran baru:'); if (!n || !n.trim()) return;
             const { error } = await sb.from('subjects').insert([{ subject_name: n.trim() }]);
             if (error) alert(error.message); else loadAdminQuestions();
         }
-
-        function handleQuestionTypeChange() {
-            dynamicOptionsState = [];
-            renderAdminOptionInputs();
-        }
+        function handleQuestionTypeChange() { dynamicOptionsState = []; renderAdminOptionInputs(); }
 
         function renderAdminOptionInputs(presetOptions = null) {
             const t = document.getElementById('q-type').value;
             const b = document.getElementById('admin-options-builder');
-
             if (presetOptions && presetOptions.length > 0) {
                 dynamicOptionsState = presetOptions.map((o, idx) => ({
                     label: o.option_label || (t === 'PGK_KATEGORI' ? `P${idx + 1}` : String.fromCharCode(65 + idx)),
-                    text: o.option_text || '',
-                    is_correct: Boolean(o.is_correct),
-                    category_answer: o.category_answer || 'Benar',
-                    image_url: o.image_url || ''
+                    text: o.option_text || '', is_correct: Boolean(o.is_correct),
+                    category_answer: o.category_answer || 'Benar', image_url: o.image_url || ''
                 }));
             } else if (dynamicOptionsState.length === 0) {
                 dynamicOptionsState = (t === 'PG' || t === 'PGK_MCMA')
@@ -1255,69 +1232,39 @@
 
             if (t === 'PG' || t === 'PGK_MCMA') {
                 b.innerHTML = dynamicOptionsState.map((item, idx) => {
-                    const lbl = String.fromCharCode(65 + idx);
-                    item.label = lbl;
-                    return `
-                        <div class="flex flex-wrap items-center gap-2 bg-white p-2.5 rounded-xl border border-slate-200">
-                            <input type="${t === 'PG' ? 'radio' : 'checkbox'}" name="correct_opt" value="${idx}"
-                                ${item.is_correct ? 'checked' : ''}
-                                onchange="updateOptionCorrectState(${idx}, this.checked)"
-                                title="Tandai sebagai kunci jawaban" class="w-4 h-4 accent-emerald-600 cursor-pointer">
-                            <span class="font-extrabold text-sm w-6 text-blue-900">${lbl}.</span>
-                            <input type="text" value="${(item.text || '').replace(/"/g, '&quot;')}"
-                                oninput="dynamicOptionsState[${idx}].text = this.value"
-                                placeholder="Isi pilihan jawaban ${lbl}..." required
-                                class="flex-1 min-w-[200px] border rounded-lg px-3 py-1.5 text-sm">
-                            ${dynamicOptionsState.length > 2 ? `<button type="button" onclick="removeDynamicOptionRow(${idx})" class="text-xs text-red-600 font-bold px-2 py-1 hover:bg-red-50 rounded">Hapus</button>` : ''}
-                        </div>`;
+                    const lbl = String.fromCharCode(65 + idx); item.label = lbl;
+                    return `<div class="flex flex-wrap items-center gap-2 bg-white p-2.5 rounded-xl border border-slate-200">
+                        <input type="${t === 'PG' ? 'radio' : 'checkbox'}" name="correct_opt" value="${idx}" ${item.is_correct ? 'checked' : ''} onchange="updateOptionCorrectState(${idx}, this.checked)" class="w-4 h-4 accent-emerald-600 cursor-pointer">
+                        <span class="font-extrabold text-sm w-6 text-blue-900">${lbl}.</span>
+                        <input type="text" value="${(item.text || '').replace(/"/g, '&quot;')}" oninput="dynamicOptionsState[${idx}].text = this.value" placeholder="Isi pilihan jawaban ${lbl}..." required class="flex-1 min-w-[200px] border rounded-lg px-3 py-1.5 text-sm">
+                        ${dynamicOptionsState.length > 2 ? `<button type="button" onclick="removeDynamicOptionRow(${idx})" class="text-xs text-red-600 font-bold px-2 py-1 hover:bg-red-50 rounded">Hapus</button>` : ''}
+                    </div>`;
                 }).join('');
             } else {
                 b.innerHTML = dynamicOptionsState.map((item, idx) => {
                     item.label = `P${idx + 1}`;
-                    return `
-                        <div class="flex flex-wrap items-center gap-2 bg-white p-2.5 rounded-xl border border-slate-200">
-                            <span class="font-bold text-xs w-24 text-indigo-800">Pernyataan ${idx + 1}:</span>
-                            <input type="text" value="${(item.text || '').replace(/"/g, '&quot;')}"
-                                oninput="dynamicOptionsState[${idx}].text = this.value"
-                                placeholder="Tulis pernyataan ke-${idx + 1}..." required
-                                class="flex-1 min-w-[200px] border rounded-lg px-3 py-1.5 text-sm">
-                            <select onchange="dynamicOptionsState[${idx}].category_answer = this.value"
-                                class="border rounded-lg px-2.5 py-1.5 text-xs font-bold bg-slate-50">
-                                <option value="Benar" ${item.category_answer === 'Benar' ? 'selected' : ''}>Benar</option>
-                                <option value="Salah" ${item.category_answer === 'Salah' ? 'selected' : ''}>Salah</option>
-                            </select>
-                            ${dynamicOptionsState.length > 1 ? `<button type="button" onclick="removeDynamicOptionRow(${idx})" class="text-xs text-red-600 font-bold px-2 py-1 hover:bg-red-50 rounded">Hapus</button>` : ''}
-                        </div>`;
+                    return `<div class="flex flex-wrap items-center gap-2 bg-white p-2.5 rounded-xl border border-slate-200">
+                        <span class="font-bold text-xs w-24 text-indigo-800">Pernyataan ${idx + 1}:</span>
+                        <input type="text" value="${(item.text || '').replace(/"/g, '&quot;')}" oninput="dynamicOptionsState[${idx}].text = this.value" placeholder="Tulis pernyataan ke-${idx + 1}..." required class="flex-1 min-w-[200px] border rounded-lg px-3 py-1.5 text-sm">
+                        <select onchange="dynamicOptionsState[${idx}].category_answer = this.value" class="border rounded-lg px-2.5 py-1.5 text-xs font-bold bg-slate-50">
+                            <option value="Benar" ${item.category_answer === 'Benar' ? 'selected' : ''}>Benar</option>
+                            <option value="Salah" ${item.category_answer === 'Salah' ? 'selected' : ''}>Salah</option>
+                        </select>
+                        ${dynamicOptionsState.length > 1 ? `<button type="button" onclick="removeDynamicOptionRow(${idx})" class="text-xs text-red-600 font-bold px-2 py-1 hover:bg-red-50 rounded">Hapus</button>` : ''}
+                    </div>`;
                 }).join('');
             }
         }
-
         function updateOptionCorrectState(idx, checked) {
-            const t = document.getElementById('q-type').value;
-            if (t === 'PG') {
-                dynamicOptionsState.forEach((o, i) => o.is_correct = (i === idx));
-            } else {
-                dynamicOptionsState[idx].is_correct = checked;
-            }
+            if (document.getElementById('q-type').value === 'PG') dynamicOptionsState.forEach((o, i) => o.is_correct = (i === idx));
+            else dynamicOptionsState[idx].is_correct = checked;
         }
-
         function addDynamicOptionRow() {
-            const t = document.getElementById('q-type').value;
-            const idx = dynamicOptionsState.length;
-            dynamicOptionsState.push({
-                label: t === 'PGK_KATEGORI' ? `P${idx + 1}` : String.fromCharCode(65 + idx),
-                text: '',
-                is_correct: false,
-                category_answer: 'Benar',
-                image_url: ''
-            });
+            const t = document.getElementById('q-type').value, idx = dynamicOptionsState.length;
+            dynamicOptionsState.push({ label: t === 'PGK_KATEGORI' ? `P${idx + 1}` : String.fromCharCode(65 + idx), text: '', is_correct: false, category_answer: 'Benar', image_url: '' });
             renderAdminOptionInputs();
         }
-
-        function removeDynamicOptionRow(idx) {
-            dynamicOptionsState.splice(idx, 1);
-            renderAdminOptionInputs();
-        }
+        function removeDynamicOptionRow(idx) { dynamicOptionsState.splice(idx, 1); renderAdminOptionInputs(); }
 
         async function loadAdminQuestions() {
             if (dynamicOptionsState.length === 0) renderAdminOptionInputs();
@@ -1342,49 +1289,37 @@
         function renderFilteredQuestionsList() {
             const kw = (document.getElementById('search-q-keyword')?.value || '').toLowerCase();
             const filtered = cachedQuestionsList.filter(item =>
-                !kw ||
-                (item.question_text || '').toLowerCase().includes(kw) ||
-                (item.material || '').toLowerCase().includes(kw) ||
-                (item.reading_text || '').toLowerCase().includes(kw)
+                !kw || (item.question_text || '').toLowerCase().includes(kw) || (item.material || '').toLowerCase().includes(kw) || (item.reading_text || '').toLowerCase().includes(kw)
             );
-
-            const countEl = document.getElementById('total-filtered-questions');
-            if (countEl) countEl.textContent = filtered.length;
-
+            document.getElementById('total-filtered-questions').textContent = filtered.length;
             document.getElementById('admin-questions-list').innerHTML = filtered.map((item, i) => {
                 const sortedOpts = (item.question_options || []).sort((a, b) => a.option_label.localeCompare(b.option_label));
-                const optsPreview = sortedOpts.map(o => {
-                    if (item.question_type === 'PGK_KATEGORI') {
-                        return `<span class="inline-block bg-slate-100 border px-2 py-0.5 rounded text-xs mr-1 mb-1">${o.option_text} (<strong>${o.category_answer}</strong>)</span>`;
-                    }
-                    return `<span class="inline-block px-2 py-0.5 rounded text-xs mr-1 mb-1 ${o.is_correct ? 'bg-emerald-100 text-emerald-900 font-bold border border-emerald-300' : 'bg-slate-100 text-slate-600'}">${o.option_label}. ${o.option_text} ${o.is_correct ? '✓' : ''}</span>`;
-                }).join('');
-
-                return `
-                    <div class="bg-white p-4 rounded-xl border border-slate-200 hover:border-blue-300 transition flex flex-wrap justify-between items-start gap-4">
-                        <div class="flex-1 min-w-[260px] space-y-1.5">
-                            <div class="flex flex-wrap items-center gap-1.5">
-                                <span class="text-xs font-extrabold bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded">${item.subjects?.subject_name || 'Umum'}</span>
-                                <span class="text-xs font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded">${item.question_type}</span>
-                                ${item.material ? `<span class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded">${item.material}</span>` : ''}
-                                ${item.reading_text ? `<span class="text-xs bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded">📄 Ada Bacaan</span>` : ''}
-                                ${item.image_url ? `<span class="text-xs bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded">🖼 Ada Gambar</span>` : ''}
-                            </div>
-                            <p class="font-semibold text-sm text-slate-900">${i + 1}. ${item.question_text}</p>
-                            <div class="pt-1">${optsPreview}</div>
+                const optsPreview = sortedOpts.map(o => item.question_type === 'PGK_KATEGORI'
+                    ? `<span class="inline-block bg-slate-100 border px-2 py-0.5 rounded text-xs mr-1 mb-1">${o.option_text} (<strong>${o.category_answer}</strong>)</span>`
+                    : `<span class="inline-block px-2 py-0.5 rounded text-xs mr-1 mb-1 ${o.is_correct ? 'bg-emerald-100 text-emerald-900 font-bold border border-emerald-300' : 'bg-slate-100 text-slate-600'}">${o.option_label}. ${o.option_text} ${o.is_correct ? '✓' : ''}</span>`
+                ).join('');
+                return `<div class="bg-white p-4 rounded-xl border border-slate-200 flex flex-wrap justify-between items-start gap-4">
+                    <div class="flex-1 min-w-[260px] space-y-1.5">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-xs font-extrabold bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded">${item.subjects?.subject_name || 'Umum'}</span>
+                            <span class="text-xs font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded">${item.question_type}</span>
+                            ${item.material ? `<span class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded">${item.material}</span>` : ''}
+                            ${item.reading_text ? `<span class="text-xs bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded">📄 Ada Bacaan</span>` : ''}
+                            ${item.image_url ? `<span class="text-xs bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded">🖼 Ada Gambar</span>` : ''}
                         </div>
-                        <div class="flex gap-2 shrink-0">
-                            <button onclick="startEditQuestion('${item.id}')" class="px-3.5 py-1.5 bg-amber-400 hover:bg-amber-500 text-amber-950 rounded-lg text-xs font-extrabold shadow-xs">✏️ Edit Soal</button>
-                            <button onclick="deleteQuestion('${item.id}')" class="px-3 py-1.5 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg text-xs font-bold">Hapus</button>
-                        </div>
-                    </div>`;
+                        <p class="font-semibold text-sm text-slate-900">${i + 1}. ${item.question_text}</p>
+                        <div class="pt-1">${optsPreview}</div>
+                    </div>
+                    <div class="flex gap-2 shrink-0">
+                        <button onclick="startEditQuestion('${item.id}')" class="px-3.5 py-1.5 bg-amber-400 hover:bg-amber-500 text-amber-950 rounded-lg text-xs font-extrabold">✏️ Edit Soal</button>
+                        <button onclick="deleteQuestion('${item.id}')" class="px-3 py-1.5 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg text-xs font-bold">Hapus</button>
+                    </div>
+                </div>`;
             }).join('') || '<p class="text-center text-sm text-slate-400 py-6">Tidak ada soal ditemukan.</p>';
         }
 
         function startEditQuestion(id) {
-            const q = cachedQuestionsList.find(x => x.id === id);
-            if (!q) return;
-
+            const q = cachedQuestionsList.find(x => x.id === id); if (!q) return;
             document.getElementById('editing-question-id').value = q.id;
             document.getElementById('editing-question-existing-img').value = q.image_url || '';
             document.getElementById('edit-mode-badge').classList.remove('hidden');
@@ -1392,11 +1327,8 @@
             document.getElementById('btn-cancel-edit-question').classList.remove('hidden');
             document.getElementById('btn-cancel-edit-question-bottom').classList.remove('hidden');
             document.getElementById('btn-submit-question').textContent = 'Simpan Perubahan Soal';
-
             const formEl = document.getElementById('form-add-question');
-            formEl.classList.remove('border-slate-200');
-            formEl.classList.add('border-amber-400', 'bg-amber-50/20');
-
+            formEl.classList.remove('border-slate-200'); formEl.classList.add('border-amber-400', 'bg-amber-50/20');
             if (q.subject_id) document.getElementById('q-subject').value = q.subject_id;
             document.getElementById('q-type').value = q.question_type;
             document.getElementById('q-material').value = q.material || '';
@@ -1404,25 +1336,16 @@
             document.getElementById('q-reading').value = q.reading_text || '';
             document.getElementById('q-text').value = q.question_text || '';
             document.getElementById('q-explanation').value = q.explanation || '';
-
             const prev = document.getElementById('editing-image-preview');
-            if (q.image_url) {
-                document.getElementById('editing-image-thumb').src = q.image_url;
-                prev.classList.remove('hidden');
-            } else {
-                prev.classList.add('hidden');
-            }
-
-            const sortedOpts = (q.question_options || []).sort((a, b) => a.option_label.localeCompare(b.option_label));
-            renderAdminOptionInputs(sortedOpts);
+            if (q.image_url) { document.getElementById('editing-image-thumb').src = q.image_url; prev.classList.remove('hidden'); }
+            else prev.classList.add('hidden');
+            renderAdminOptionInputs((q.question_options || []).sort((a, b) => a.option_label.localeCompare(b.option_label)));
             formEl.scrollIntoView({ behavior: 'smooth' });
         }
-
         function removeExistingQuestionImage() {
             document.getElementById('editing-question-existing-img').value = '';
             document.getElementById('editing-image-preview').classList.add('hidden');
         }
-
         function cancelEditQuestion() {
             document.getElementById('editing-question-id').value = '';
             document.getElementById('editing-question-existing-img').value = '';
@@ -1432,21 +1355,15 @@
             document.getElementById('btn-cancel-edit-question').classList.add('hidden');
             document.getElementById('btn-cancel-edit-question-bottom').classList.add('hidden');
             document.getElementById('btn-submit-question').textContent = 'Simpan Soal ke Bank Soal';
-
             const formEl = document.getElementById('form-add-question');
-            formEl.classList.add('border-slate-200');
-            formEl.classList.remove('border-amber-400', 'bg-amber-50/20');
-
-            formEl.reset();
-            dynamicOptionsState = [];
-            renderAdminOptionInputs();
+            formEl.classList.add('border-slate-200'); formEl.classList.remove('border-amber-400', 'bg-amber-50/20');
+            formEl.reset(); dynamicOptionsState = []; renderAdminOptionInputs();
         }
 
         document.getElementById('form-add-question').addEventListener('submit', async (e) => {
             e.preventDefault();
             const edId = document.getElementById('editing-question-id').value;
             showLoader(edId ? 'Menyimpan perubahan soal...' : 'Menyimpan soal baru...');
-
             let imgUrl = edId ? (document.getElementById('editing-question-existing-img').value || null) : null;
             const fi = document.getElementById('q-image-file');
             if (fi.files.length > 0) {
@@ -1454,19 +1371,14 @@
                 const { error: uErr } = await sb.storage.from('exam-images').upload(p, f);
                 if (!uErr) imgUrl = sb.storage.from('exam-images').getPublicUrl(p).data.publicUrl;
             }
-
             const qType = document.getElementById('q-type').value;
             const payload = {
-                subject_id: document.getElementById('q-subject').value,
-                question_type: qType,
+                subject_id: document.getElementById('q-subject').value, question_type: qType,
                 reading_text: document.getElementById('q-reading').value || null,
-                question_text: document.getElementById('q-text').value,
-                image_url: imgUrl,
-                material: document.getElementById('q-material').value,
-                difficulty: document.getElementById('q-difficulty').value,
+                question_text: document.getElementById('q-text').value, image_url: imgUrl,
+                material: document.getElementById('q-material').value, difficulty: document.getElementById('q-difficulty').value,
                 explanation: document.getElementById('q-explanation').value
             };
-
             let tId = edId;
             if (edId) {
                 const { error } = await sb.from('question_banks').update(payload).eq('id', edId);
@@ -1477,20 +1389,12 @@
                 if (error) { hideLoader(); alert('Gagal simpan soal: ' + error.message); return; }
                 tId = nQ.id;
             }
-
-            const optsToInsert = dynamicOptionsState.map((item, idx) => ({
-                question_id: tId,
-                option_label: qType === 'PGK_KATEGORI' ? `P${idx + 1}` : String.fromCharCode(65 + idx),
-                option_text: item.text,
-                is_correct: (qType === 'PG' || qType === 'PGK_MCMA') ? Boolean(item.is_correct) : false,
-                category_answer: qType === 'PGK_KATEGORI' ? item.category_answer : null,
-                image_url: item.image_url || null
-            }));
-
-            await sb.from('question_options').insert(optsToInsert);
-            hideLoader();
-            cancelEditQuestion();
-            await loadAdminQuestions();
+            await sb.from('question_options').insert(dynamicOptionsState.map((item, idx) => ({
+                question_id: tId, option_label: qType === 'PGK_KATEGORI' ? `P${idx + 1}` : String.fromCharCode(65 + idx),
+                option_text: item.text, is_correct: (qType === 'PG' || qType === 'PGK_MCMA') ? Boolean(item.is_correct) : false,
+                category_answer: qType === 'PGK_KATEGORI' ? item.category_answer : null, image_url: item.image_url || null
+            })));
+            hideLoader(); cancelEditQuestion(); await loadAdminQuestions();
         });
 
         async function deleteQuestion(id) { if (!confirm('Hapus soal ini?')) return; await sb.from('question_banks').delete().eq('id', id); loadAdminQuestions(); }
@@ -1498,154 +1402,52 @@
         function downloadQuestionTemplate() {
             const wb = XLSX.utils.book_new();
             const sampleRows = [
-                {
-                    question_type: 'PG',
-                    material: 'Bilangan',
-                    difficulty: 'Mudah',
-                    reading_text: '',
-                    image_url: '',
-                    question_text: 'Hasil dari 25 x 4 adalah ...',
-                    opt_a: '80',
-                    opt_b: '100',
-                    opt_c: '120',
-                    opt_d: '150',
-                    correct_key: 'B',
-                    explanation: '25 dikali 4 sama dengan 100.'
-                },
-                {
-                    question_type: 'PGK_MCMA',
-                    material: 'Teks Fiksi',
-                    difficulty: 'Sedang',
-                    reading_text: 'Pagi itu Andi berangkat ke sekolah lebih awal karena mendapat jadwal piket kelas bersama Siti dan Budi.',
-                    image_url: 'https://contoh-domain.com/gambar-piket.png',
-                    question_text: 'Siapa saja siswa yang bertugas piket pagi itu? (Pilih lebih dari satu)',
-                    opt_a: 'Andi',
-                    opt_b: 'Rudi',
-                    opt_c: 'Siti',
-                    opt_d: 'Budi',
-                    correct_key: 'A, C, D',
-                    explanation: 'Berdasarkan bacaan, yang bertugas piket adalah Andi, Siti, dan Budi.'
-                },
-                {
-                    question_type: 'PGK_KATEGORI',
-                    material: 'Bangun Datar',
-                    difficulty: 'Sukar',
-                    reading_text: 'Perhatikan sifat-sifat bangun datar persegi berikut.',
-                    image_url: '',
-                    question_text: 'Tentukan Benar atau Salah untuk setiap pernyataan berikut!',
-                    opt_a: 'Memiliki 4 sisi yang sama panjang',
-                    opt_b: 'Memiliki 2 sudut tumpul dan 2 sudut lancip',
-                    opt_c: 'Keempat sudutnya berbentuk siku-siku (90 derajat)',
-                    opt_d: '',
-                    correct_key: 'Benar, Salah, Benar',
-                    explanation: 'Persegi memiliki 4 sisi sama panjang dan 4 sudut siku-siku.'
-                }
+                { question_type: 'PG', material: 'Bilangan', difficulty: 'Mudah', reading_text: '', image_url: '', question_text: 'Hasil dari 25 x 4 adalah ...', opt_a: '80', opt_b: '100', opt_c: '120', opt_d: '150', correct_key: 'B', explanation: '25 dikali 4 sama dengan 100.' },
+                { question_type: 'PGK_MCMA', material: 'Teks Fiksi', difficulty: 'Sedang', reading_text: 'Pagi itu Andi berangkat ke sekolah lebih awal bersama Siti dan Budi.', image_url: '', question_text: 'Siapa saja siswa yang datang lebih awal?', opt_a: 'Andi', opt_b: 'Rudi', opt_c: 'Siti', opt_d: 'Budi', correct_key: 'A, C, D', explanation: 'Andi, Siti, dan Budi berangkat lebih awal.' },
+                { question_type: 'PGK_KATEGORI', material: 'Bangun Datar', difficulty: 'Sukar', reading_text: '', image_url: '', question_text: 'Tentukan Benar atau Salah untuk sifat persegi berikut!', opt_a: 'Memiliki 4 sisi sama panjang', opt_b: 'Memiliki 2 sudut tumpul', opt_c: 'Keempat sudutnya siku-siku', opt_d: '', correct_key: 'Benar, Salah, Benar', explanation: 'Persegi memiliki 4 sisi sama panjang dan 4 sudut siku-siku.' }
             ];
             XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sampleRows), 'Soal');
             XLSX.writeFile(wb, 'Template_Soal_TKA_Lengkap.xlsx');
         }
 
         async function importQuestionsExcel(e) {
-            const f = e.target.files[0];
-            if (!f) return;
-            showLoader('Mengimpor soal beserta bacaan & gambar...');
-
+            const f = e.target.files[0]; if (!f) return;
+            showLoader('Mengimpor soal...');
             try {
                 const wb = XLSX.read(await f.arrayBuffer());
                 const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
                 const sId = document.getElementById('q-subject').value;
-
-                if (!sId) {
-                    hideLoader();
-                    e.target.value = '';
-                    alert('Gagal: Pilih atau buat Mata Pelajaran terlebih dahulu sebelum mengimpor.');
-                    return;
-                }
-
-                const mapDifficulty = (val) => {
-                    const v = String(val || 'Sedang').trim().toUpperCase();
-                    if (v === 'L1' || v === 'MUDAH') return 'Mudah';
-                    if (v === 'L3' || v === 'SUKAR' || v === 'SULIT') return 'Sukar';
-                    return 'Sedang';
-                };
-
-                let successCount = 0;
-                let firstErrorMsg = '';
-
+                if (!sId) { hideLoader(); e.target.value = ''; alert('Pilih Mata Pelajaran terlebih dahulu.'); return; }
+                const mapDiff = (v) => { const u = String(v || 'Sedang').trim().toUpperCase(); return (u === 'L1' || u === 'MUDAH') ? 'Mudah' : ((u === 'L3' || u === 'SUKAR' || u === 'SULIT') ? 'Sukar' : 'Sedang'); };
+                let ok = 0, errMsg = '';
                 for (const r of rows) {
                     if (!r.question_text || !String(r.question_text).trim()) continue;
-
                     const qType = String(r.question_type || 'PG').trim().toUpperCase();
-                    const readingText = r.reading_text ? String(r.reading_text).trim() : null;
                     const rawImg = r.image_url ? String(r.image_url).trim() : '';
-                    const imageUrl = rawImg.startsWith('http') ? rawImg : null;
-
                     const { data: q, error: qErr } = await sb.from('question_banks').insert({
-                        subject_id: sId,
-                        question_type: qType,
-                        material: r.material ? String(r.material).trim() : '',
-                        difficulty: mapDifficulty(r.difficulty),
-                        reading_text: readingText,
-                        image_url: imageUrl,
-                        question_text: String(r.question_text).trim(),
+                        subject_id: sId, question_type: qType, material: r.material ? String(r.material).trim() : '',
+                        difficulty: mapDiff(r.difficulty), reading_text: r.reading_text ? String(r.reading_text).trim() : null,
+                        image_url: rawImg.startsWith('http') ? rawImg : null, question_text: String(r.question_text).trim(),
                         explanation: r.explanation ? String(r.explanation).trim() : ''
                     }).select().single();
-
-                    if (qErr || !q) {
-                        if (!firstErrorMsg) firstErrorMsg = qErr?.message || 'Gagal insert ke question_banks';
-                        continue;
-                    }
-
-                    const rawOptions = ['A', 'B', 'C', 'D', 'E']
-                        .map(l => ({
-                            label: l,
-                            text: r[`opt_${l.toLowerCase()}`] !== undefined ? String(r[`opt_${l.toLowerCase()}`]).trim() : ''
-                        }))
-                        .filter(o => o.text !== '');
-
+                    if (qErr || !q) { if (!errMsg) errMsg = qErr?.message || 'Error insert'; continue; }
+                    const rawOpts = ['A', 'B', 'C', 'D', 'E'].map(l => ({ label: l, text: r[`opt_${l.toLowerCase()}`] !== undefined ? String(r[`opt_${l.toLowerCase()}`]).trim() : '' })).filter(o => o.text !== '');
                     if (qType === 'PGK_KATEGORI') {
-                        const catKeys = String(r.correct_key || '').split(',').map(k => k.trim());
-                        const catPayload = rawOptions.map((o, idx) => ({
-                            question_id: q.id,
-                            option_label: `P${idx + 1}`,
-                            option_text: o.text,
-                            is_correct: false,
-                            category_answer: (catKeys[idx] || 'Benar').toLowerCase() === 'salah' ? 'Salah' : 'Benar'
-                        }));
-                        if (catPayload.length > 0) await sb.from('question_options').insert(catPayload);
+                        const ck = String(r.correct_key || '').split(',').map(k => k.trim());
+                        if (rawOpts.length) await sb.from('question_options').insert(rawOpts.map((o, i) => ({ question_id: q.id, option_label: `P${i + 1}`, option_text: o.text, is_correct: false, category_answer: (ck[i] || 'Benar').toLowerCase() === 'salah' ? 'Salah' : 'Benar' })));
                     } else {
                         const keys = String(r.correct_key || '').split(',').map(k => k.trim().toUpperCase());
-                        const optPayload = rawOptions.map(o => ({
-                            question_id: q.id,
-                            option_label: o.label,
-                            option_text: o.text,
-                            is_correct: keys.includes(o.label),
-                            category_answer: null
-                        }));
-                        if (optPayload.length > 0) await sb.from('question_options').insert(optPayload);
+                        if (rawOpts.length) await sb.from('question_options').insert(rawOpts.map(o => ({ question_id: q.id, option_label: o.label, option_text: o.text, is_correct: keys.includes(o.label), category_answer: null })));
                     }
-
-                    successCount++;
+                    ok++;
                 }
-
-                hideLoader();
-                e.target.value = '';
-                if (successCount === 0 && firstErrorMsg) {
-                    alert(`0 soal diimpor. Penyebab dari database: ${firstErrorMsg}`);
-                } else {
-                    alert(`${successCount} dari ${rows.length} soal berhasil diimpor!`);
-                }
+                hideLoader(); e.target.value = '';
+                alert(ok === 0 && errMsg ? `0 soal diimpor: ${errMsg}` : `${ok} dari ${rows.length} soal berhasil diimpor!`);
                 await loadAdminQuestions();
-            } catch (err) {
-                hideLoader();
-                e.target.value = '';
-                alert('Terjadi kesalahan saat membaca file Excel: ' + err.message);
-            }
+            } catch (err) { hideLoader(); e.target.value = ''; alert('Gagal baca Excel: ' + err.message); }
         }
 
-        // ==========================================
-        // MANAJEMEN PAKET TRY OUT
-        // ==========================================
+        // PAKET TRY OUT
         document.getElementById('form-add-package').addEventListener('submit', async (e) => {
             e.preventDefault(); showLoader('Membuat paket...');
             const sId = document.getElementById('pkg-subject').value || null;
@@ -1668,24 +1470,23 @@
             const { data } = await sb.from('exam_packages').select('*, subjects(subject_name), exam_questions(count)').order('created_at', { ascending: false });
             document.getElementById('admin-packages-list').innerHTML = (data || []).map(p => {
                 const sn = (p.package_name || '').replace(/'/g, "\\'");
-                return `
-                    <div class="bg-white p-5 rounded-2xl border space-y-3">
-                        <div class="flex justify-between items-start">
-                            <div>
-                                <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">${p.subjects?.subject_name || 'Semua Mapel'}</span>
-                                <span class="text-xs font-bold bg-slate-100 px-2 py-0.5 rounded ml-1">${p.exam_questions?.[0]?.count ?? 0} Soal</span>
-                                <h3 class="font-extrabold text-base mt-1">${p.package_name}</h3>
-                            </div>
-                            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${p.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200'}">${p.is_active ? 'Aktif' : 'Nonaktif'}</span>
+                return `<div class="bg-white p-5 rounded-2xl border space-y-3">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">${p.subjects?.subject_name || 'Semua Mapel'}</span>
+                            <span class="text-xs font-bold bg-slate-100 px-2 py-0.5 rounded ml-1">${p.exam_questions?.[0]?.count ?? 0} Soal</span>
+                            <h3 class="font-extrabold text-base mt-1">${p.package_name}</h3>
                         </div>
-                        <div class="flex flex-wrap gap-2 pt-2 border-t text-xs">
-                            <button onclick="openPackageQuestionsManager('${p.id}','${sn}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold">Kelola Soal</button>
-                            <button onclick="togglePackageFlag('${p.id}','show_results',${!p.show_results})" class="px-3 py-1.5 rounded-lg border font-bold">Nilai: ${p.show_results ? 'Tampil' : 'Sembunyi'}</button>
-                            <button onclick="togglePackageFlag('${p.id}','show_explanations',${!p.show_explanations})" class="px-3 py-1.5 rounded-lg border font-bold">Pembahasan: ${p.show_explanations ? 'Buka' : 'Kunci'}</button>
-                            <button onclick="togglePackageFlag('${p.id}','is_active',${!p.is_active})" class="px-3 py-1.5 rounded-lg border font-bold">${p.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button>
-                            <button onclick="deleteExamPackage('${p.id}','${sn}')" class="px-3 py-1.5 rounded-lg bg-red-100 text-red-700 font-bold ml-auto">Hapus</button>
-                        </div>
-                    </div>`;
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold ${p.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200'}">${p.is_active ? 'Aktif' : 'Nonaktif'}</span>
+                    </div>
+                    <div class="flex flex-wrap gap-2 pt-2 border-t text-xs">
+                        <button onclick="openPackageQuestionsManager('${p.id}','${sn}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold">Kelola Soal</button>
+                        <button onclick="togglePackageFlag('${p.id}','show_results',${!p.show_results})" class="px-3 py-1.5 rounded-lg border font-bold">Nilai: ${p.show_results ? 'Tampil' : 'Sembunyi'}</button>
+                        <button onclick="togglePackageFlag('${p.id}','show_explanations',${!p.show_explanations})" class="px-3 py-1.5 rounded-lg border font-bold">Pembahasan: ${p.show_explanations ? 'Buka' : 'Kunci'}</button>
+                        <button onclick="togglePackageFlag('${p.id}','is_active',${!p.is_active})" class="px-3 py-1.5 rounded-lg border font-bold">${p.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button>
+                        <button onclick="deleteExamPackage('${p.id}','${sn}')" class="px-3 py-1.5 rounded-lg bg-red-100 text-red-700 font-bold ml-auto">Hapus</button>
+                    </div>
+                </div>`;
             }).join('');
         }
         async function togglePackageFlag(id, f, v) { await sb.from('exam_packages').update({ [f]: v }).eq('id', id); loadAdminPackages(); }
@@ -1710,28 +1511,25 @@
             await openPackageQuestionsManager(managingPackageId, document.getElementById('pkg-mgr-title').textContent); loadAdminPackages();
         }
 
-        // ==========================================
-        // MONITORING HASIL & RESET SESI
-        // ==========================================
+        // MONITORING
         async function loadAdminMonitoring() {
             const { data } = await sb.from('exam_attempts').select('*, profiles(full_name, nisn, school, class), exam_packages(package_name), exam_results(*)').order('started_at', { ascending: false });
             document.getElementById('admin-monitoring-tbody').innerHTML = (data || []).map(a => {
-                const r = a.exam_results?.[0] || a.exam_results || {}, v = a.violation_count || 0, nm = (a.profiles?.full_name || 'Peserta').replace(/'/g, "\\'");
-                return `
-                    <tr>
-                        <td class="p-3 font-bold">${a.profiles?.full_name || '-'} <span class="block text-xs font-normal text-slate-400">${a.profiles?.nisn || ''}</span></td>
-                        <td class="p-3 text-xs">${a.profiles?.school || '-'} (${a.profiles?.class || '-'})</td>
-                        <td class="p-3 text-xs font-semibold">${a.exam_packages?.package_name || '-'}</td>
-                        <td class="p-3 text-xs"><span class="text-emerald-600 font-bold">${r.total_correct ?? 0}B</span> / <span class="text-red-600 font-bold">${r.total_wrong ?? 0}S</span> / ${r.total_unanswered ?? 0}K</td>
-                        <td class="p-3 text-xs font-bold ${v >= 3 ? 'text-red-600' : v > 0 ? 'text-amber-600' : 'text-slate-500'}">${v} / 3</td>
-                        <td class="p-3 font-black text-blue-700">${a.total_score}</td>
-                        <td class="p-3 text-xs font-bold"><span class="px-2 py-0.5 rounded-full ${a.status === 'completed' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${a.status === 'completed' ? 'Selesai' : 'Sedang Ujian'}</span></td>
-                        <td class="p-3 text-right space-x-1 whitespace-nowrap">
-                            ${a.status === 'completed' ? `<button onclick="openResultPage('${a.id}')" class="px-2.5 py-1 bg-blue-100 text-blue-800 rounded-lg text-xs font-bold">Lihat Jawaban</button>` : ''}
-                            ${v > 0 ? `<button onclick="resetStudentAttempt('${a.id}','${nm}','clear_violation')" class="px-2.5 py-1 bg-amber-100 text-amber-900 rounded-lg text-xs font-bold">Lanjutkan (0 Pelanggaran)</button>` : ''}
-                            <button onclick="resetStudentAttempt('${a.id}','${nm}','full_reset')" class="px-2.5 py-1 bg-red-100 text-red-700 rounded-lg text-xs font-bold">Reset Ulang</button>
-                        </td>
-                    </tr>`;
+                const r = Array.isArray(a.exam_results) ? a.exam_results[0] : (a.exam_results || {}), v = a.violation_count || 0, nm = (a.profiles?.full_name || 'Peserta').replace(/'/g, "\\'");
+                return `<tr>
+                    <td class="p-3 font-bold">${a.profiles?.full_name || '-'} <span class="block text-xs font-normal text-slate-400">${a.profiles?.nisn || ''}</span></td>
+                    <td class="p-3 text-xs">${a.profiles?.school || '-'} (${a.profiles?.class || '-'})</td>
+                    <td class="p-3 text-xs font-semibold">${a.exam_packages?.package_name || '-'}</td>
+                    <td class="p-3 text-xs"><span class="text-emerald-600 font-bold">${r.total_correct ?? 0}B</span> / <span class="text-red-600 font-bold">${r.total_wrong ?? 0}S</span> / ${r.total_unanswered ?? 0}K</td>
+                    <td class="p-3 text-xs font-bold ${v >= 3 ? 'text-red-600' : v > 0 ? 'text-amber-600' : 'text-slate-500'}">${v} / 3</td>
+                    <td class="p-3 font-black text-blue-700">${a.total_score}</td>
+                    <td class="p-3 text-xs font-bold"><span class="px-2 py-0.5 rounded-full ${a.status === 'completed' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${a.status === 'completed' ? 'Selesai' : 'Sedang Ujian'}</span></td>
+                    <td class="p-3 text-right space-x-1 whitespace-nowrap">
+                        ${a.status === 'completed' ? `<button onclick="openResultPage('${a.id}')" class="px-2.5 py-1 bg-blue-100 text-blue-800 rounded-lg text-xs font-bold">Lihat Jawaban</button>` : ''}
+                        ${v > 0 ? `<button onclick="resetStudentAttempt('${a.id}','${nm}','clear_violation')" class="px-2.5 py-1 bg-amber-100 text-amber-900 rounded-lg text-xs font-bold">Lanjutkan (0 Pelanggaran)</button>` : ''}
+                        <button onclick="resetStudentAttempt('${a.id}','${nm}','full_reset')" class="px-2.5 py-1 bg-red-100 text-red-700 rounded-lg text-xs font-bold">Reset Ulang</button>
+                    </td>
+                </tr>`;
             }).join('');
         }
         async function resetStudentAttempt(id, name, mode) {
@@ -1744,7 +1542,7 @@
         async function exportMonitoringExcel() {
             const { data } = await sb.from('exam_attempts').select('*, profiles(full_name, nisn, school, class), exam_packages(package_name), exam_results(*)');
             const rows = (data || []).map(a => {
-                const r = a.exam_results?.[0] || a.exam_results || {};
+                const r = Array.isArray(a.exam_results) ? a.exam_results[0] : (a.exam_results || {});
                 return { Nama: a.profiles?.full_name, NISN: a.profiles?.nisn, Sekolah: a.profiles?.school, Kelas: a.profiles?.class, Paket: a.exam_packages?.package_name, Benar: r.total_correct ?? 0, Salah: r.total_wrong ?? 0, Kosong: r.total_unanswered ?? 0, Pelanggaran: a.violation_count ?? 0, Nilai: a.total_score, Status: a.status };
             });
             const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Rekap_Nilai'); XLSX.writeFile(wb, 'Rekap_Hasil_TKA.xlsx');
