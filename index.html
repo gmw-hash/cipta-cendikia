@@ -944,7 +944,9 @@
             else { alert('Ujian selesai! Nilai akan diumumkan Admin.'); showView('view-participant-dashboard'); loadParticipantDashboard(); }
         }
 
-        // HASIL DETAIL BENAR/SALAH & PEMBAHASAN
+        // ============================================================
+        // HASIL DETAIL BENAR/SALAH & PEMBAHASAN (VIA get_attempt_review)
+        // ============================================================
         async function openResultPage(attemptId) {
             showLoader('Memuat rincian jawaban & pembahasan soal...');
             try {
@@ -954,7 +956,9 @@
                     .eq('id', attemptId).single();
 
                 if (attErr || !att) {
-                    hideLoader(); alert('Gagal memuat data hasil ujian: ' + (attErr?.message || 'Data tidak ditemukan')); return;
+                    hideLoader();
+                    alert('Gagal memuat data hasil ujian: ' + (attErr?.message || 'Data tidak ditemukan'));
+                    return;
                 }
 
                 const res = Array.isArray(att.exam_results) ? att.exam_results[0] : att.exam_results;
@@ -967,30 +971,30 @@
                 document.getElementById('res-wrong').textContent = res?.total_wrong ?? 0;
                 document.getElementById('res-unanswered').textContent = res?.total_unanswered ?? 0;
 
-                document.getElementById('res-explanations-wrapper').classList.remove('hidden');
+                const expWrap = document.getElementById('res-explanations-wrapper');
+                if (att.exam_packages?.show_explanations === false) {
+                    expWrap.classList.add('hidden');
+                    hideLoader();
+                    showView('view-exam-result');
+                    return;
+                }
+                expWrap.classList.remove('hidden');
 
-                const [eqRes, ansRes] = await Promise.all([
-                    sb.from('exam_questions')
-                        .select('question_order, question_id, question_banks(id, question_type, reading_text, question_text, image_url, explanation, subjects(subject_name), question_options(id, option_label, option_text, is_correct, category_answer, image_url))')
-                        .eq('exam_id', att.exam_id).order('question_order', { ascending: true }),
-                    sb.from('participant_answers')
-                        .select('question_id, selected_answers, is_correct').eq('attempt_id', attemptId)
-                ]);
+                const { data: reviewRows, error: revErr } = await sb.rpc('get_attempt_review', { p_attempt_id: attemptId });
 
-                if (eqRes.error) {
-                    document.getElementById('res-explanations-list').innerHTML = `<div class="p-4 bg-red-50 text-red-700 rounded-xl text-xs font-bold">Gagal memuat soal: ${eqRes.error.message}</div>`;
-                    hideLoader(); showView('view-exam-result'); return;
+                if (revErr) {
+                    document.getElementById('res-explanations-list').innerHTML =
+                        `<div class="p-4 bg-red-50 text-red-700 rounded-xl text-xs font-bold">Gagal memuat pembahasan: ${revErr.message}</div>`;
+                    hideLoader();
+                    showView('view-exam-result');
+                    return;
                 }
 
-                const answerMap = {};
-                (ansRes.data || []).forEach(a => { answerMap[a.question_id] = a; });
                 let calcCorrect = 0, calcWrong = 0, calcUnanswered = 0;
 
-                cachedReviewItems = (eqRes.data || []).filter(row => row.question_banks).map(row => {
-                    const qb = row.question_banks;
-                    const opts = (qb.question_options || []).sort((a, b) => String(a.option_label).localeCompare(String(b.option_label)));
-                    const userRow = answerMap[qb.id];
-                    const sel = userRow ? userRow.selected_answers : [];
+                cachedReviewItems = (reviewRows || []).map(qb => {
+                    const opts = (qb.options || []).sort((a, b) => String(a.option_label).localeCompare(String(b.option_label)));
+                    const sel = qb.selected_answers ?? [];
                     let isUnanswered = true, isRight = false;
 
                     if (qb.question_type === 'PG') {
@@ -1014,11 +1018,16 @@
                     else calcWrong++;
 
                     return {
-                        question_id: qb.id, question_order: row.question_order,
-                        subject_name: qb.subjects?.subject_name || 'Umum', question_type: qb.question_type,
-                        reading_text: qb.reading_text, question_text: qb.question_text,
-                        image_url: qb.image_url, explanation: qb.explanation,
-                        selected_answers: sel, options: opts,
+                        question_id: qb.question_id,
+                        question_order: qb.question_order,
+                        subject_name: qb.subject_name || 'Umum',
+                        question_type: qb.question_type,
+                        reading_text: qb.reading_text,
+                        question_text: qb.question_text,
+                        image_url: qb.image_url,
+                        explanation: qb.explanation,
+                        selected_answers: sel,
+                        options: opts,
                         computedStatus: isUnanswered ? 'UNANSWERED' : (isRight ? 'CORRECT' : 'WRONG')
                     };
                 });
@@ -1033,7 +1042,8 @@
             } catch (err) {
                 alert('Terjadi kesalahan saat memuat pembahasan: ' + err.message);
             }
-            hideLoader(); showView('view-exam-result');
+            hideLoader();
+            showView('view-exam-result');
         }
 
         function filterReviewItems(filterMode, btn) {
